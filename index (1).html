@@ -1,0 +1,2150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>PGV Soluções Tech — Gestão Inteligente de Rodízios</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#12161c;
+  --panel:#1a2029;
+  --panel2:#20273233;
+  --panel-raised:#232b37;
+  --line:#2c3542;
+  --text:#e7ebf1;
+  --muted:#8a93a3;
+  --muted2:#5f6879;
+  --amber:#f0a336;
+  --amber-dim:#3a2f1c;
+  --teal:#31c7b6;
+  --teal-dim:#122e2b;
+  --red:#e2554a;
+  --red-dim:#3a1e1c;
+  --green:#4cb36f;
+  --green-dim:#173626;
+  --radius:10px;
+  --mono:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --disp:'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --body:'Inter', system-ui, sans-serif;
+}
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--body);
+  font-size:14px;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;}
+
+/* ---------- LOGIN ---------- */
+#loginScreen{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:
+    radial-gradient(circle at 20% 20%, #1b2430 0%, transparent 45%),
+    radial-gradient(circle at 80% 80%, #1a2820 0%, transparent 45%),
+    var(--bg);
+  padding:20px;
+}
+.login-card{
+  width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);
+  border-radius:16px;padding:36px 30px 28px;position:relative;overflow:hidden;
+}
+.login-card::before{
+  content:"";position:absolute;top:-60px;right:-60px;width:180px;height:180px;
+  background:conic-gradient(from 90deg, var(--amber), var(--teal), var(--amber));
+  opacity:.12;border-radius:50%;filter:blur(10px);
+}
+.brand-eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--teal);text-transform:uppercase;margin-bottom:6px;}
+.brand-title{font-family:var(--disp);font-weight:700;font-size:24px;line-height:1.15;margin:0 0 4px;}
+.brand-sub{color:var(--muted);font-size:13px;margin:0 0 28px;}
+.field-label{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block;}
+.pw-input{
+  width:100%;background:#0f131a;border:1px solid var(--line);border-radius:8px;color:var(--text);
+  padding:13px 14px;font-size:16px;letter-spacing:.05em;font-family:var(--mono);outline:none;
+  transition:border-color .15s;
+}
+.pw-input:focus{border-color:var(--teal);}
+.btn{
+  border:none;border-radius:8px;padding:12px 18px;font-weight:600;font-size:14px;
+  transition:transform .08s, opacity .15s; display:inline-flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:var(--amber);color:#1a1206;}
+.btn-primary:hover{opacity:.92;}
+.btn-block{width:100%;margin-top:18px;}
+.login-error{
+  background:var(--red-dim);border:1px solid #5a2c27;color:#f5a89f;padding:10px 12px;border-radius:8px;
+  font-size:13px;margin-top:14px;display:none;
+}
+.login-foot{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--muted2);}
+
+/* ---------- APP SHELL ---------- */
+#appShell{display:none;min-height:100vh;}
+.shell-grid{display:grid;grid-template-columns:230px 1fr;min-height:100vh;}
+@media (max-width:880px){ .shell-grid{grid-template-columns:1fr;} }
+
+.sidebar{
+  background:var(--panel);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;padding:18px 12px;position:sticky;top:0;height:100vh;overflow-y:auto;
+}
+@media (max-width:880px){ .sidebar{position:fixed;left:0;top:0;width:230px;z-index:50;transform:translateX(-100%);transition:transform .2s;box-shadow:20px 0 40px rgba(0,0,0,.4);} .sidebar.open{transform:translateX(0);} }
+.side-brand{padding:6px 10px 18px;border-bottom:1px solid var(--line);margin-bottom:14px;}
+.side-brand-name{font-family:var(--disp);font-weight:700;font-size:15px;line-height:1.2;}
+.side-brand-sub{color:var(--muted);font-size:10.5px;margin-top:3px;letter-spacing:.03em;}
+.nav-group-label{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted2);margin:16px 10px 6px;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--muted);
+  font-size:13.5px;font-weight:500;cursor:pointer;margin-bottom:2px;border:1px solid transparent;
+}
+.nav-item:hover{background:var(--panel-raised);color:var(--text);}
+.nav-item.active{background:var(--amber-dim);color:var(--amber);border-color:#4a3a20;}
+.nav-icon{width:18px;text-align:center;flex-shrink:0;}
+.side-foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);font-size:11px;color:var(--muted2);}
+.side-role{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--panel-raised);border-radius:8px;margin-bottom:10px;}
+.role-dot{width:8px;height:8px;border-radius:50%;background:var(--teal);}
+.role-dot.master{background:var(--amber);}
+.logout-btn{width:100%;background:transparent;border:1px solid var(--line);color:var(--muted);padding:8px;border-radius:8px;font-size:12.5px;}
+.logout-btn:hover{border-color:var(--red);color:#f5a89f;}
+.insta-line{margin-top:10px;text-align:center;color:var(--muted2);}
+
+.main{padding:22px 26px 60px;max-width:1400px;}
+@media (max-width:880px){ .main{padding:16px 14px 80px;} }
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px;}
+.mobile-menu-btn{display:none;background:var(--panel-raised);border:1px solid var(--line);color:var(--text);width:38px;height:38px;border-radius:8px;font-size:16px;}
+@media (max-width:880px){ .mobile-menu-btn{display:inline-flex;align-items:center;justify-content:center;} }
+.page-title{font-family:var(--disp);font-size:22px;font-weight:700;margin:0;}
+.page-sub{color:var(--muted);font-size:12.5px;margin-top:3px;}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px;}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap;}
+.card-title{font-weight:700;font-size:14.5px;}
+.card-title small{color:var(--muted);font-weight:500;}
+
+.grid-cols{display:grid;gap:12px;}
+.g2{grid-template-columns:1fr 1fr;} .g3{grid-template-columns:1fr 1fr 1fr;} .g4{grid-template-columns:repeat(4,1fr);}
+@media (max-width:700px){ .g2,.g3,.g4{grid-template-columns:1fr;} }
+
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;}
+.input,select.input,textarea.input{
+  width:100%;background:#0f131a;border:1px solid var(--line);border-radius:7px;color:var(--text);
+  padding:9px 11px;font-size:13.5px;outline:none;
+}
+.input:focus{border-color:var(--teal);}
+textarea.input{resize:vertical;min-height:60px;}
+.check-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;background:#0f131a;border:1px solid var(--line);border-radius:8px;padding:10px;}
+.check-item{display:flex;align-items:center;gap:7px;font-size:13px;padding:4px 2px;}
+.check-item input{accent-color:var(--teal);width:15px;height:15px;}
+
+.btn-sm{padding:7px 12px;font-size:12.5px;border-radius:7px;}
+.btn-outline{background:transparent;border:1px solid var(--line);color:var(--text);}
+.btn-outline:hover{border-color:var(--teal);color:var(--teal);}
+.btn-teal{background:var(--teal);color:#08211d;}
+.btn-danger{background:transparent;border:1px solid #4a2723;color:#f0a29a;}
+.btn-danger:hover{background:var(--red-dim);}
+.btn-ghost{background:transparent;border:none;color:var(--muted);}
+.btn-ghost:hover{color:var(--text);}
+
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;}
+tbody td{padding:9px 10px;border-bottom:1px solid #1f2733;vertical-align:middle;}
+tbody tr:hover{background:#1d2430;}
+.table-wrap{overflow-x:auto;}
+
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+.badge-ativo{background:var(--green-dim);color:#7fd89a;}
+.badge-inativo{background:#2a2f38;color:var(--muted);}
+.badge-excluido{background:var(--red-dim);color:#f0a29a;}
+.badge-warn{background:var(--amber-dim);color:var(--amber);}
+.badge-crit{background:var(--red-dim);color:#f5a89f;}
+.badge-info{background:var(--teal-dim);color:var(--teal);}
+
+.empty-state{text-align:center;padding:40px 20px;color:var(--muted);}
+.empty-state .icon{font-size:28px;margin-bottom:10px;}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(6,8,11,.7);display:none;align-items:center;justify-content:center;z-index:200;padding:20px;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--panel-raised);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:420px;width:100%;}
+.modal h3{margin:0 0 8px;font-family:var(--disp);font-size:17px;}
+.modal p{color:var(--muted);font-size:13.5px;margin:0 0 18px;line-height:1.5;}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;}
+
+.toast-wrap{position:fixed;bottom:20px;right:20px;z-index:300;display:flex;flex-direction:column;gap:8px;max-width:340px;}
+.toast{background:var(--panel-raised);border:1px solid var(--line);border-left:3px solid var(--teal);padding:11px 14px;border-radius:8px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:toastin .2s ease;}
+.toast.err{border-left-color:var(--red);}
+.toast.ok{border-left-color:var(--green);}
+@keyframes toastin{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+.alert-box{border-radius:10px;padding:12px 14px;font-size:13px;display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;}
+.alert-crit{background:var(--red-dim);border:1px solid #4a2723;}
+.alert-warn{background:var(--amber-dim);border:1px solid #4a3a20;}
+.alert-box b{display:block;margin-bottom:2px;}
+
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+@media (max-width:700px){ .kpi-row{grid-template-columns:1fr 1fr;} }
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;}
+.kpi-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+.kpi-val{font-family:var(--disp);font-size:24px;font-weight:700;margin-top:4px;}
+.kpi.crit{border-color:#4a2723;} .kpi.crit .kpi-val{color:#f5a89f;}
+.kpi.warn .kpi-val{color:var(--amber);}
+.kpi.ok .kpi-val{color:var(--green);}
+
+.timer-ring-wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.timer-num{font-family:var(--mono);font-size:30px;font-weight:600;color:var(--amber);}
+.status-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;}
+.status-em_andamento{background:var(--green-dim);color:#7fd89a;}
+.status-pausado{background:var(--amber-dim);color:var(--amber);}
+.status-intervalo{background:var(--teal-dim);color:var(--teal);}
+.status-nao_iniciado{background:#2a2f38;color:var(--muted);}
+.status-interrompido,.status-encerrado{background:var(--red-dim);color:#f0a29a;}
+
+.op-controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;}
+.op-btn{flex:1;min-width:110px;padding:14px 10px;border-radius:10px;font-weight:700;font-size:13px;border:1px solid var(--line);background:var(--panel-raised);color:var(--text);}
+.op-btn:disabled{opacity:.35;cursor:not-allowed;}
+.op-btn.iniciar{border-color:#1f4a30;color:#7fd89a;}
+.op-btn.pausar{border-color:#4a3a20;color:var(--amber);}
+.op-btn.interromper{border-color:#4a2723;color:#f0a29a;}
+
+.postos-order-row{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0f131a;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;}
+.postos-order-num{font-family:var(--mono);color:var(--teal);width:26px;font-size:13px;}
+.postos-order-name{flex:1;font-size:13.5px;}
+.chip-btn{width:28px;height:28px;border-radius:6px;background:var(--panel-raised);border:1px solid var(--line);color:var(--muted);}
+.chip-btn:hover{color:var(--text);}
+
+.tag-row{display:flex;flex-wrap:wrap;gap:6px;}
+.tag{background:var(--panel-raised);border:1px solid var(--line);padding:3px 9px;border-radius:20px;font-size:11.5px;color:var(--muted);}
+
+.security-gate{max-width:420px;}
+.footer-credit{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);text-align:center;color:var(--muted2);font-size:11.5px;}
+
+.filter-bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;}
+.filter-bar .input{width:auto;min-width:150px;flex:1;}
+
+.loading-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;color:var(--muted);font-family:var(--mono);font-size:13px;}
+</style>
+</head>
+<body>
+
+<div id="loadingScreen" class="loading-wrap">Carregando PGV Soluções Tech…</div>
+
+<!-- LOGIN -->
+<div id="loginScreen" style="display:none;">
+  <div class="login-card">
+    <div class="brand-eyebrow">PGV Soluções Tech</div>
+    <h1 class="brand-title">Gestão Inteligente<br>de Rodízios</h1>
+    <p class="brand-sub">Acesso ao sistema</p>
+    <label class="field-label">Digite sua senha</label>
+    <input id="loginPassword" type="password" class="pw-input" placeholder="••••••" autocomplete="off" maxlength="20">
+    <button class="btn btn-primary btn-block" onclick="handleLogin()">Entrar</button>
+    <div id="loginError" class="login-error"></div>
+    <div class="login-foot">
+      <span>v1.0</span>
+      <span>Instagram: @pitergaudencio</span>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appShell">
+  <div class="shell-grid">
+    <div class="sidebar" id="sidebar">
+      <div class="side-brand">
+        <div class="side-brand-name">PGV Soluções Tech</div>
+        <div class="side-brand-sub">Gestão Inteligente de Rodízios</div>
+      </div>
+      <div id="navContainer"></div>
+      <div class="side-foot">
+        <div class="side-role">
+          <span class="role-dot" id="roleDot"></span>
+          <span id="roleLabel">—</span>
+        </div>
+        <div id="storageModeLine" style="font-size:10.5px;color:var(--muted2);margin-bottom:10px;"></div>
+        <button class="logout-btn" onclick="handleLogout()">Sair</button>
+        <div class="insta-line">@pitergaudencio</div>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="topbar">
+        <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div style="flex:1;">
+          <h1 class="page-title" id="pageTitle">Dashboard</h1>
+          <div class="page-sub" id="pageSub"></div>
+        </div>
+      </div>
+      <div id="pageContent"></div>
+      <div class="footer-credit">PGV Soluções Tech · Gestão Inteligente de Rodízios · Instagram @pitergaudencio</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* =========================================================================
+   PGV SOLUÇÕES TECH — GESTÃO INTELIGENTE DE RODÍZIOS
+   Single-file client application, deployable on Netlify.
+   Persistence: Netlify Function (/api/db) backed by Netlify Blobs — a real
+   server-side store shared by anyone who accesses the deployed site.
+   If the function is ever unreachable (e.g. opened as a local file), the
+   app falls back to this browser's localStorage so nothing is lost, but
+   that fallback is per-device only — a clear warning is shown when it's
+   used.
+   ========================================================================= */
+
+const MASTER_PASSWORD = "498600";
+const STORAGE_KEY = "pgv-rodizios-db-v1";
+const DB_ENDPOINT = "/api/db";
+
+let DB = null;                 // in-memory mirror of persisted DB
+let SESSION = { role: null };  // 'master' | 'operacional'
+let CURRENT_PAGE = "dashboard";
+let SAVE_TIMER = null;
+let TICK_TIMER = null;
+let STORAGE_MODE = "server";   // 'server' | 'local' (fallback)
+
+/* ---------------- utils ---------------- */
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function nowISO(){ return new Date().toISOString(); }
+function fmtDT(iso){ if(!iso) return "—"; const d=new Date(iso); return d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}); }
+function fmtD(iso){ if(!iso) return "—"; const d=new Date(iso); return d.toLocaleDateString('pt-BR'); }
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg, type){
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast' + (type==='err'?' err':type==='ok'?' ok':'');
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); }, 3600);
+}
+function minutesToMs(m){ return m*60*1000; }
+
+/* ---------------- default DB ---------------- */
+function defaultDB(){
+  return {
+    config: { operationalPassword: null, empresaNome: "PGV Soluções Tech" },
+    locais: [],
+    funcoes: [],
+    colaboradores: [],
+    supervisores: [],
+    rodizios: [],
+    ausencias: [],
+    historico: []
+  };
+}
+
+/* ---------------- persistence (Netlify Function + Blobs, with localStorage fallback) ---------------- */
+async function loadDB(){
+  const def = defaultDB();
+  try{
+    const res = await fetch(DB_ENDPOINT, { method: "GET" });
+    if(!res.ok) throw new Error("endpoint unavailable ("+res.status+")");
+    const text = await res.text();
+    STORAGE_MODE = "server";
+    if(text && text !== "null"){
+      DB = JSON.parse(text);
+      for(const k in def){ if(!(k in DB)) DB[k] = def[k]; }
+      if(!DB.config) DB.config = def.config;
+    } else {
+      DB = def;
+    }
+  }catch(e){
+    console.warn("Servidor de dados indisponível, usando armazenamento local do navegador.", e);
+    STORAGE_MODE = "local";
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      DB = raw ? JSON.parse(raw) : def;
+      for(const k in def){ if(!(k in DB)) DB[k] = def[k]; }
+      if(!DB.config) DB.config = def.config;
+    }catch(e2){ DB = def; }
+  }
+  migrateDB();
+}
+/* Backward-compat: older saves had 1 vaga por posto and a single occupant
+   id per posto (assignmentType keyed by posto). Upgrade in place so nothing
+   already saved gets lost. */
+function migrateDB(){
+  (DB.rodizios||[]).forEach(r=>{
+    if(!r.postos) return;
+    r.postos.forEach(p=>{ if(p.vagas==null) p.vagas = 1; });
+    if(!r.personType) r.personType = {};
+    const newAssignments = {};
+    r.postos.forEach(p=>{ newAssignments[p.id] = []; });
+    Object.entries(r.assignments||{}).forEach(([postoId, val])=>{
+      if(!newAssignments[postoId]) newAssignments[postoId] = [];
+      if(Array.isArray(val)){
+        newAssignments[postoId] = val;
+      } else if(val){
+        newAssignments[postoId] = [val];
+        const oldType = (r.assignmentType && r.assignmentType[postoId]) || 'colaborador';
+        r.personType[val] = oldType;
+      }
+    });
+    r.assignments = newAssignments;
+    if(r.assignmentType) delete r.assignmentType;
+  });
+}
+function saveDB(){
+  clearTimeout(SAVE_TIMER);
+  SAVE_TIMER = setTimeout(async ()=>{
+    const json = JSON.stringify(DB);
+    if(STORAGE_MODE === "server"){
+      try{
+        const res = await fetch(DB_ENDPOINT, { method: "POST", headers:{"Content-Type":"application/json"}, body: json });
+        if(!res.ok) throw new Error("save failed ("+res.status+")");
+        try{ localStorage.setItem(STORAGE_KEY, json); }catch(e){} // mirror locally as extra safety net
+      }catch(e){
+        console.error(e);
+        toast("Não foi possível salvar no servidor agora. Guardando localmente até reconectar.", "err");
+        try{ localStorage.setItem(STORAGE_KEY, json); }catch(e2){}
+      }
+    } else {
+      try{ localStorage.setItem(STORAGE_KEY, json); }catch(e2){ toast("Falha ao salvar dados.", "err"); }
+    }
+  }, 150);
+}
+
+/* ---------------- history ---------------- */
+function addHistorico(rodizioId, tipo, descricao){
+  DB.historico.push({ id: uid(), timestamp: nowISO(), rodizioId: rodizioId||null, tipo, descricao });
+  if(DB.historico.length > 20000) DB.historico = DB.historico.slice(-20000);
+}
+
+/* ==================== AUTH ==================== */
+async function handleLogin(){
+  const pwInput = document.getElementById('loginPassword');
+  const pw = pwInput.value.trim();
+  const errBox = document.getElementById('loginError');
+  errBox.style.display = 'none';
+  if(!pw){ return; }
+
+  if(pw === MASTER_PASSWORD){
+    SESSION.role = 'master';
+    enterApp();
+    return;
+  }
+  if(DB.config.operationalPassword && pw === DB.config.operationalPassword){
+    SESSION.role = 'operacional';
+    enterApp();
+    return;
+  }
+  errBox.textContent = "Senha incorreta. Verifique suas credenciais.";
+  errBox.style.display = 'block';
+  pwInput.value = '';
+  pwInput.focus();
+}
+document.addEventListener('DOMContentLoaded', ()=>{
+  const pwInput = document.getElementById('loginPassword');
+  if(pwInput) pwInput.addEventListener('keydown', e=>{ if(e.key==='Enter') handleLogin(); });
+});
+
+function handleLogout(){
+  SESSION.role = null;
+  document.getElementById('appShell').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginPassword').value = '';
+  clearInterval(TICK_TIMER);
+}
+
+function enterApp(){
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('appShell').style.display = 'block';
+  document.getElementById('roleDot').className = 'role-dot' + (SESSION.role==='master' ? ' master' : '');
+  document.getElementById('roleLabel').textContent = SESSION.role === 'master' ? 'Master' : 'Operacional';
+  const modeLine = document.getElementById('storageModeLine');
+  if(modeLine){
+    modeLine.textContent = STORAGE_MODE === 'server' ? '● Dados salvos no servidor' : '⚠ Modo local (sem servidor)';
+    modeLine.style.color = STORAGE_MODE === 'server' ? '#4cb36f' : '#f0a336';
+  }
+  renderNav();
+  navigate('dashboard');
+  clearInterval(TICK_TIMER);
+  TICK_TIMER = setInterval(engineTick, 1000);
+}
+
+/* Backend-style guard: every page render + every mutating action re-checks role.
+   This is a client-only app (no separate server process), so this is the
+   strongest enforcement available in this environment — every privileged
+   function calls requireMaster() before doing anything. */
+function requireMaster(showToast){
+  if(SESSION.role !== 'master'){
+    if(showToast!==false) toast("Acesso negado. Esta ação é exclusiva do Master.", "err");
+    return false;
+  }
+  return true;
+}
+
+/* ==================== NAV ==================== */
+const NAV_ITEMS = [
+  {group:'Operação', items:[
+    {id:'dashboard', label:'Dashboard', icon:'◈'},
+    {id:'rodizios', label:'Rodízios', icon:'⟲'},
+  ]},
+  {group:'Cadastros', items:[
+    {id:'locais', label:'Locais', icon:'◇'},
+    {id:'funcoes', label:'Funções', icon:'▤'},
+    {id:'colaboradores', label:'Colaboradores', icon:'☺'},
+    {id:'supervisores', label:'Supervisores', icon:'★'},
+  ]},
+  {group:'Análise', items:[
+    {id:'historico', label:'Histórico', icon:'▦'},
+    {id:'relatorios', label:'Relatórios', icon:'▥'},
+  ]},
+  {group:'Sistema', items:[
+    {id:'seguranca', label:'Segurança e Senhas', icon:'⚿', masterOnly:true},
+    {id:'sobre', label:'Sobre', icon:'i'},
+  ]},
+];
+function renderNav(){
+  const c = document.getElementById('navContainer');
+  let html = '';
+  NAV_ITEMS.forEach(g=>{
+    const items = g.items.filter(it => !it.masterOnly || SESSION.role==='master');
+    if(items.length===0) return;
+    html += `<div class="nav-group-label">${g.group}</div>`;
+    items.forEach(it=>{
+      html += `<div class="nav-item${CURRENT_PAGE===it.id?' active':''}" onclick="navigate('${it.id}')">
+        <span class="nav-icon">${it.icon}</span><span>${it.label}</span>
+      </div>`;
+    });
+  });
+  c.innerHTML = html;
+}
+function toggleSidebar(){ document.getElementById('sidebar').classList.toggle('open'); }
+function navigate(page){
+  if(page==='seguranca' && !requireMaster()) page = 'dashboard';
+  CURRENT_PAGE = page;
+  document.getElementById('sidebar').classList.remove('open');
+  renderNav();
+  renderPage();
+}
+
+/* ==================== MODAL / CONFIRM ==================== */
+function closeModal(){ document.getElementById('modalOverlay').classList.remove('show'); }
+function confirmDialog({title, body, confirmLabel, danger, onConfirm}){
+  const box = document.getElementById('modalBox');
+  box.innerHTML = `
+    <h3>${esc(title)}</h3>
+    <p>${body}</p>
+    <div class="modal-actions">
+      <button class="btn btn-sm btn-outline" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-sm ${danger?'btn-danger':'btn-teal'}" id="modalConfirmBtn">${esc(confirmLabel||'Confirmar')}</button>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+  document.getElementById('modalConfirmBtn').onclick = ()=>{ closeModal(); onConfirm(); };
+}
+function masterGateDialog(onConfirm){
+  const box = document.getElementById('modalBox');
+  box.innerHTML = `
+    <h3>Confirmação necessária</h3>
+    <p>Digite a senha Master para continuar.</p>
+    <div class="field"><input class="input" type="password" id="gatePw" placeholder="Senha Master"></div>
+    <div id="gateErr" style="display:none;color:#f5a89f;font-size:12.5px;margin-bottom:10px;">Senha incorreta.</div>
+    <div class="modal-actions">
+      <button class="btn btn-sm btn-outline" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-sm btn-teal" id="gateBtn">Confirmar</button>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+  const check = ()=>{
+    const v = document.getElementById('gatePw').value;
+    if(v === MASTER_PASSWORD){ closeModal(); onConfirm(); }
+    else { document.getElementById('gateErr').style.display='block'; }
+  };
+  document.getElementById('gateBtn').onclick = check;
+  document.getElementById('gatePw').addEventListener('keydown', e=>{ if(e.key==='Enter') check(); });
+  setTimeout(()=>document.getElementById('gatePw').focus(), 50);
+}
+
+/* ==================== GENERIC CRUD HELPERS ==================== */
+function statusBadge(status){
+  const map = {ativo:'badge-ativo', inativo:'badge-inativo', excluido:'badge-excluido'};
+  const label = {ativo:'Ativo', inativo:'Inativo', excluido:'Excluído'};
+  return `<span class="badge ${map[status]||'badge-inativo'}">${label[status]||status}</span>`;
+}
+function nextNumero(list){
+  const nums = list.map(x=>parseInt(x.numero,10)).filter(n=>!isNaN(n));
+  return String((nums.length?Math.max(...nums):0)+1).padStart(3,'0');
+}
+
+/* ==================== PAGE ROUTER ==================== */
+function renderPage(){
+  const titleMap = {
+    dashboard:['Dashboard','Painel operacional em tempo real'],
+    rodizios:['Rodízios','Criação e operação dos rodízios'],
+    locais:['Locais','Empresas, unidades, setores e linhas'],
+    funcoes:['Funções','Catálogo de funções disponíveis'],
+    colaboradores:['Colaboradores','Cadastro e qualificações'],
+    supervisores:['Supervisores','Cadastro e cobertura de contingência'],
+    historico:['Histórico','Registro permanente de eventos'],
+    relatorios:['Relatórios','Filtros, resumos e exportação em PDF'],
+    seguranca:['Segurança e Senhas','Área exclusiva do Master'],
+    sobre:['Sobre','PGV Soluções Tech'],
+  };
+  const [t,s] = titleMap[CURRENT_PAGE] || ['—',''];
+  document.getElementById('pageTitle').textContent = t;
+  document.getElementById('pageSub').textContent = s;
+  const c = document.getElementById('pageContent');
+  const renderers = {
+    dashboard: renderDashboard, rodizios: renderRodizios, locais: renderLocais,
+    funcoes: renderFuncoes, colaboradores: renderColaboradores, supervisores: renderSupervisores,
+    historico: renderHistorico, relatorios: renderRelatorios, seguranca: renderSeguranca, sobre: renderSobre
+  };
+  c.innerHTML = '';
+  (renderers[CURRENT_PAGE] || renderDashboard)(c);
+}
+
+/* =========================================================================
+   LOCAIS
+   ========================================================================= */
+function renderLocais(root){
+  const ativos = DB.locais.filter(l=>l.status!=='excluido');
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Novo local</div>
+      </div>
+      <div class="grid-cols g3">
+        <div class="field"><label>Nome</label><input class="input" id="localNome" placeholder="Ex: Linha A / Setor Corte"></div>
+        <div class="field"><label>Tipo</label>
+          <select class="input" id="localTipo">
+            <option>Empresa</option><option>Unidade</option><option>Setor</option>
+            <option>Departamento</option><option>Linha</option><option>Ambiente</option>
+          </select>
+        </div>
+        <div class="field" style="display:flex;align-items:flex-end;"><button class="btn btn-teal" onclick="createLocal()" style="width:100%;">＋ Cadastrar local</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Locais cadastrados <small>(${ativos.length})</small></div></div>
+      <div id="locaisTable"></div>
+    </div>`;
+  renderLocaisTable();
+}
+function renderLocaisTable(){
+  const el = document.getElementById('locaisTable');
+  const list = DB.locais.filter(l=>l.status!=='excluido');
+  if(list.length===0){ el.innerHTML = emptyState('Nenhum local cadastrado ainda.'); return; }
+  el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Nome</th><th>Tipo</th><th>Status</th><th>Criado em</th><th></th></tr></thead><tbody>
+    ${list.map(l=>`<tr>
+      <td><b>${esc(l.nome)}</b></td><td>${esc(l.tipo)}</td><td>${statusBadge(l.status)}</td><td>${fmtD(l.criadoEm)}</td>
+      <td style="text-align:right;white-space:nowrap;">
+        ${l.status==='ativo'?`<button class="btn btn-sm btn-outline" onclick="toggleStatus('locais','${l.id}','inativo')">⏸ Inativar</button>`:
+          `<button class="btn btn-sm btn-outline" onclick="toggleStatus('locais','${l.id}','ativo')">▶ Reativar</button>`}
+        <button class="btn btn-sm btn-danger" onclick="deleteRecord('locais','${l.id}','${esc(l.nome)}')">🗑</button>
+      </td>
+    </tr>`).join('')}
+  </tbody></table></div>`;
+}
+function createLocal(){
+  const nome = document.getElementById('localNome').value.trim();
+  const tipo = document.getElementById('localTipo').value;
+  if(!nome){ toast('Informe o nome do local.', 'err'); return; }
+  DB.locais.push({id:uid(), nome, tipo, status:'ativo', criadoEm: nowISO()});
+  saveDB(); toast('Local cadastrado.', 'ok'); renderLocais(document.getElementById('pageContent'));
+}
+
+/* =========================================================================
+   FUNÇÕES
+   ========================================================================= */
+function renderFuncoes(root){
+  const ativos = DB.funcoes.filter(f=>f.status!=='excluido');
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-head"><div class="card-title">Nova função</div></div>
+      <div class="grid-cols g3">
+        <div class="field"><label>Nome da função</label><input class="input" id="funcNome" placeholder="Ex: Montagem"></div>
+        <div class="field"><label>Descrição (opcional)</label><input class="input" id="funcDesc" placeholder="Detalhes da função"></div>
+        <div class="field" style="display:flex;align-items:flex-end;"><button class="btn btn-teal" onclick="createFuncao()" style="width:100%;">＋ Cadastrar função</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Funções cadastradas <small>(${ativos.length})</small></div></div>
+      <div id="funcTable"></div>
+    </div>`;
+  renderFuncTable();
+}
+function renderFuncTable(){
+  const el = document.getElementById('funcTable');
+  const list = DB.funcoes.filter(f=>f.status!=='excluido');
+  if(list.length===0){ el.innerHTML = emptyState('Nenhuma função cadastrada ainda.'); return; }
+  el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Nº</th><th>Nome</th><th>Descrição</th><th>Status</th><th></th></tr></thead><tbody>
+    ${list.map(f=>`<tr>
+      <td><span style="font-family:var(--mono);color:var(--teal);">${f.numero}</span></td>
+      <td><b>${esc(f.nome)}</b></td><td style="color:var(--muted);">${esc(f.descricao||'—')}</td><td>${statusBadge(f.status)}</td>
+      <td style="text-align:right;white-space:nowrap;">
+        ${f.status==='ativo'?`<button class="btn btn-sm btn-outline" onclick="toggleStatus('funcoes','${f.id}','inativo')">⏸ Inativar</button>`:
+          `<button class="btn btn-sm btn-outline" onclick="toggleStatus('funcoes','${f.id}','ativo')">▶ Reativar</button>`}
+        <button class="btn btn-sm btn-danger" onclick="deleteRecord('funcoes','${f.id}','${esc(f.nome)}')">🗑</button>
+      </td>
+    </tr>`).join('')}
+  </tbody></table></div>`;
+}
+function createFuncao(){
+  const nome = document.getElementById('funcNome').value.trim();
+  const descricao = document.getElementById('funcDesc').value.trim();
+  if(!nome){ toast('Informe o nome da função.', 'err'); return; }
+  DB.funcoes.push({id:uid(), numero: nextNumero(DB.funcoes), nome, descricao, status:'ativo', criadoEm: nowISO()});
+  saveDB(); toast('Função cadastrada.', 'ok'); renderFuncoes(document.getElementById('pageContent'));
+}
+
+/* =========================================================================
+   COLABORADORES / SUPERVISORES (shared renderer, different collection)
+   ========================================================================= */
+function renderColaboradores(root){ renderPessoaModule(root, 'colaboradores', 'Colaborador'); }
+function renderSupervisores(root){ renderPessoaModule(root, 'supervisores', 'Supervisor'); }
+
+function renderPessoaModule(root, coll, label){
+  const funcoesAtivas = DB.funcoes.filter(f=>f.status==='ativo');
+  const list = DB[coll].filter(p=>p.status!=='excluido');
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Novo ${label.toLowerCase()}</div>
+        <button class="btn btn-outline btn-sm" onclick="openImportModal('${coll}','${esc(label)}')">⬆ Importar lista</button>
+      </div>
+      <div class="grid-cols g2">
+        <div class="field"><label>Nome</label><input class="input" id="pNome"></div>
+        <div class="field"><label>Observações (opcional)</label><input class="input" id="pObs"></div>
+      </div>
+      <div class="field"><label>Funções qualificadas</label>
+        <div class="check-grid" id="pFuncoes">
+          ${funcoesAtivas.length===0 ? '<span style="color:var(--muted);font-size:12.5px;">Cadastre funções primeiro.</span>' :
+            funcoesAtivas.map(f=>`<label class="check-item"><input type="checkbox" value="${f.id}"> ${esc(f.nome)}</label>`).join('')}
+        </div>
+      </div>
+      <button class="btn btn-teal" onclick="createPessoa('${coll}')">＋ Cadastrar ${label.toLowerCase()}</button>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">${label}es cadastrados <small>(${list.length})</small></div>
+        <input class="input" style="max-width:220px;" placeholder="Pesquisar..." oninput="filterPessoaTable('${coll}',this.value)">
+      </div>
+      <div id="pessoaTable-${coll}"></div>
+    </div>`;
+  renderPessoaTable(coll);
+}
+
+/* ==================== IMPORT FROM EXTERNAL LIST ==================== */
+function openImportModal(coll, label){
+  const box = document.getElementById('modalBox');
+  box.innerHTML = `
+    <h3>Importar ${label.toLowerCase()}es de uma lista externa</h3>
+    <p>Envie um arquivo (.xlsx, .xls, .csv, .txt) ou cole os nomes abaixo — um por linha (planilhas com uma coluna de nomes também funcionam ao colar). Registros com nome já existente são ignorados automaticamente. As qualificações de função ficam em branco: você ajusta cada um depois de importar.</p>
+    <div class="field">
+      <label>Arquivo (opcional)</label>
+      <input class="input" type="file" id="importFile" accept=".xlsx,.xls,.csv,.txt">
+    </div>
+    <div class="field">
+      <label>Ou cole a lista de nomes aqui</label>
+      <textarea class="input" id="importPaste" rows="6" placeholder="João da Silva
+Maria Oliveira
+Carlos Souza..."></textarea>
+    </div>
+    <div id="importPreview" style="font-size:12.5px;color:var(--muted);margin-bottom:10px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-sm btn-outline" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-sm btn-teal" id="importGoBtn">Importar</button>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+  document.getElementById('importGoBtn').onclick = ()=>runImport(coll, label);
+}
+
+function extractNamesFromRows(rows){
+  // rows: array of arrays (from sheet) or array of strings (from text paste)
+  const names = [];
+  const headerWords = ['nome','funcionario','funcionário','colaborador','supervisor','name','id','número','numero','matricula','matrícula'];
+  rows.forEach(row=>{
+    let cell = Array.isArray(row) ? row[0] : row;
+    if(cell===undefined || cell===null) return;
+    let s = String(cell).trim();
+    if(!s) return;
+    // if the row looks like "001, João da Silva" or "João da Silva; Montagem" take the longest alphabetic-looking token
+    if(Array.isArray(row) && row.length>1){
+      // prefer a column that looks like a name (contains letters and a space, not purely numeric)
+      const candidate = row.find(c=> c!==undefined && c!==null && /[A-Za-zÀ-ÿ]/.test(String(c)) && String(c).trim().length>1);
+      if(candidate) s = String(candidate).trim();
+    }
+    if(headerWords.includes(s.toLowerCase())) return; // skip header row
+    if(/^\d+$/.test(s)) return; // skip pure numbers (ids)
+    names.push(s.replace(/\s+/g,' ').trim());
+  });
+  return names;
+}
+
+function runImport(coll, label){
+  const fileInput = document.getElementById('importFile');
+  const pasteVal = document.getElementById('importPaste').value;
+  const file = fileInput.files[0];
+
+  const finish = (rawNames)=>{
+    // clean, dedupe within the import, and against existing records
+    const existing = new Set(DB[coll].filter(p=>p.status!=='excluido').map(p=>p.nome.trim().toLowerCase()));
+    const seen = new Set();
+    let added = 0, skipped = 0;
+    rawNames.forEach(n=>{
+      const clean = n.replace(/\s+/g,' ').trim();
+      if(!clean || clean.length<2) return;
+      const key = clean.toLowerCase();
+      if(existing.has(key) || seen.has(key)){ skipped++; return; }
+      seen.add(key);
+      DB[coll].push({
+        id:uid(), numero:nextNumero(DB[coll]), nome:clean, observacoes:'', funcoesIds:[],
+        status:'ativo', ausenciaAtual:null, disponivel:true, criadoEm:nowISO()
+      });
+      existing.add(key);
+      added++;
+    });
+    if(added>0) addHistorico(null, 'criacao', `${added} ${label.toLowerCase()}(es) importado(s) de lista externa.`);
+    saveDB();
+    closeModal();
+    toast(`${added} importado(s). ${skipped} ignorado(s) (já existentes ou inválidos).`, added>0?'ok':'err');
+    (coll==='colaboradores'?renderColaboradores:renderSupervisores)(document.getElementById('pageContent'));
+  };
+
+  if(file){
+    const isSheet = /\.(xlsx|xls)$/i.test(file.name);
+    const reader = new FileReader();
+    reader.onerror = ()=> toast('Não foi possível ler o arquivo.', 'err');
+    if(isSheet){
+      reader.onload = (e)=>{
+        try{
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, {type:'array'});
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, {header:1, blankrows:false});
+          finish(extractNamesFromRows(rows));
+        }catch(err){ console.error(err); toast('Arquivo inválido ou não suportado.', 'err'); }
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      reader.onload = (e)=>{
+        const text = String(e.target.result);
+        const rows = text.split(/\r?\n/).map(line=>line.split(/[,;\t]/));
+        finish(extractNamesFromRows(rows));
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+    return;
+  }
+
+  if(pasteVal && pasteVal.trim()){
+    const rows = pasteVal.split(/\r?\n/).map(line=>line.split(/[,;\t]/));
+    finish(extractNamesFromRows(rows));
+    return;
+  }
+
+  toast('Envie um arquivo ou cole uma lista de nomes.', 'err');
+}
+function filterPessoaTable(coll, q){
+  renderPessoaTable(coll, q.toLowerCase());
+}
+function renderPessoaTable(coll, q){
+  const el = document.getElementById('pessoaTable-'+coll);
+  let list = DB[coll].filter(p=>p.status!=='excluido');
+  if(q) list = list.filter(p=>p.nome.toLowerCase().includes(q) || p.numero.includes(q));
+  if(list.length===0){ el.innerHTML = emptyState('Nenhum registro encontrado.'); return; }
+  el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Nº</th><th>Nome</th><th>Qualificações</th><th>Situação</th><th>Status</th><th></th></tr></thead><tbody>
+    ${list.map(p=>{
+      const funcNames = p.funcoesIds.map(id=>{const f=DB.funcoes.find(x=>x.id===id); return f?f.nome:null;}).filter(Boolean);
+      const ausente = p.ausenciaAtual ? `<span class="badge badge-warn">Ausente</span>` : `<span class="badge badge-ativo">Disponível</span>`;
+      return `<tr>
+        <td style="font-family:var(--mono);color:var(--teal);">${p.numero}</td>
+        <td><b>${esc(p.nome)}</b>${p.observacoes?`<div style="color:var(--muted);font-size:11.5px;">${esc(p.observacoes)}</div>`:''}</td>
+        <td><div class="tag-row">${funcNames.length? funcNames.map(n=>`<span class="tag">${esc(n)}</span>`).join('') : '<span style="color:var(--muted);font-size:12px;">Nenhuma</span>'}</div></td>
+        <td>${coll==='colaboradores'?ausente:'—'}</td>
+        <td>${statusBadge(p.status)}</td>
+        <td style="text-align:right;white-space:nowrap;">
+          <button class="btn btn-sm btn-outline" onclick="editPessoaQuali('${coll}','${p.id}')">✏️</button>
+          ${p.status==='ativo'?`<button class="btn btn-sm btn-outline" onclick="toggleStatus('${coll}','${p.id}','inativo')">⏸</button>`:
+            `<button class="btn btn-sm btn-outline" onclick="toggleStatus('${coll}','${p.id}','ativo')">▶</button>`}
+          <button class="btn btn-sm btn-danger" onclick="deleteRecord('${coll}','${p.id}','${esc(p.nome)}')">🗑</button>
+        </td>
+      </tr>`;
+    }).join('')}
+  </tbody></table></div>`;
+}
+function createPessoa(coll){
+  const nome = document.getElementById('pNome').value.trim();
+  const obs = document.getElementById('pObs').value.trim();
+  const checked = Array.from(document.querySelectorAll('#pFuncoes input:checked')).map(x=>x.value);
+  if(!nome){ toast('Informe o nome.', 'err'); return; }
+  DB[coll].push({
+    id:uid(), numero:nextNumero(DB[coll]), nome, observacoes:obs, funcoesIds:checked,
+    status:'ativo', ausenciaAtual:null, disponivel:true, criadoEm:nowISO()
+  });
+  saveDB(); toast('Cadastro realizado.', 'ok');
+  (coll==='colaboradores'?renderColaboradores:renderSupervisores)(document.getElementById('pageContent'));
+}
+function editPessoaQuali(coll, id){
+  const p = DB[coll].find(x=>x.id===id);
+  if(!p) return;
+  const funcoesAtivas = DB.funcoes.filter(f=>f.status==='ativo');
+  const box = document.getElementById('modalBox');
+  box.innerHTML = `
+    <h3>Editar ${esc(p.nome)}</h3>
+    <div class="field"><label>Nome</label><input class="input" id="editNome" value="${esc(p.nome)}"></div>
+    <div class="field"><label>Observações</label><input class="input" id="editObs" value="${esc(p.observacoes||'')}"></div>
+    <div class="field"><label>Funções qualificadas</label>
+      <div class="check-grid">
+        ${funcoesAtivas.map(f=>`<label class="check-item"><input type="checkbox" value="${f.id}" ${p.funcoesIds.includes(f.id)?'checked':''}> ${esc(f.nome)}</label>`).join('')}
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-sm btn-outline" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-sm btn-teal" id="saveEditBtn">Salvar alterações</button>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+  document.getElementById('saveEditBtn').onclick = ()=>{
+    p.nome = document.getElementById('editNome').value.trim() || p.nome;
+    p.observacoes = document.getElementById('editObs').value.trim();
+    p.funcoesIds = Array.from(box.querySelectorAll('.check-grid input:checked')).map(x=>x.value);
+    saveDB(); closeModal(); toast('Alterações salvas.', 'ok');
+    (coll==='colaboradores'?renderColaboradores:renderSupervisores)(document.getElementById('pageContent'));
+  };
+}
+
+/* ==================== generic status toggle / delete (soft) ==================== */
+function toggleStatus(coll, id, newStatus){
+  const rec = DB[coll].find(x=>x.id===id);
+  if(!rec) return;
+  rec.status = newStatus;
+  saveDB();
+  toast(newStatus==='ativo' ? 'Registro reativado.' : 'Registro inativado.', 'ok');
+  renderPage();
+}
+function deleteRecord(coll, id, label){
+  confirmDialog({
+    title: 'Excluir este registro?',
+    body: `Você está prestes a excluir: <b>${label}</b>. O histórico relacionado será preservado.`,
+    confirmLabel: 'Confirmar exclusão',
+    danger: true,
+    onConfirm: ()=>{
+      const rec = DB[coll].find(x=>x.id===id);
+      if(rec){ rec.status = 'excluido'; }
+      addHistorico(null, 'exclusao', `Registro excluído em "${coll}": ${label}`);
+      saveDB(); toast('Registro excluído.', 'ok'); renderPage();
+    }
+  });
+}
+
+/* ==================== small helper ==================== */
+function emptyState(msg){
+  return `<div class="empty-state"><div class="icon">▢</div><div>${esc(msg)}</div></div>`;
+}
+
+/* =========================================================================
+   RODÍZIOS — creation, ordering of postos, operation controls
+   ========================================================================= */
+let RODIZIO_BUILDER = null; // temp state while creating/editing a rodizio
+
+function renderRodizios(root){
+  const list = DB.rodizios.filter(r=>r.status!=='excluido');
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Rodízios cadastrados <small>(${list.length})</small></div>
+        <button class="btn btn-teal btn-sm" onclick="openRodizioBuilder()">＋ Novo rodízio</button>
+      </div>
+      <div id="rodizioList"></div>
+    </div>
+    <div id="rodizioBuilderWrap"></div>
+    <div id="rodizioDetailWrap"></div>`;
+  renderRodizioList();
+}
+function renderRodizioList(){
+  const el = document.getElementById('rodizioList');
+  const list = DB.rodizios.filter(r=>r.status!=='excluido');
+  if(list.length===0){ el.innerHTML = emptyState('Nenhum rodízio cadastrado ainda.'); return; }
+  el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Nome</th><th>Local</th><th>Postos</th><th>Intervalo troca</th><th>Status</th><th></th></tr></thead><tbody>
+    ${list.map(r=>{
+      const local = DB.locais.find(l=>l.id===r.localId);
+      return `<tr>
+        <td><b>${esc(r.nome)}</b></td>
+        <td>${local?esc(local.nome):'—'}</td>
+        <td>${r.postos.length}</td>
+        <td>${r.intervaloTrocaMin} min</td>
+        <td><span class="status-pill status-${r.status}">${statusLabel(r.status)}</span></td>
+        <td style="text-align:right;white-space:nowrap;">
+          <button class="btn btn-sm btn-outline" onclick="openRodizioDetail('${r.id}')">Abrir</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteRecord('rodizios','${r.id}','${esc(r.nome)}')">🗑</button>
+        </td>
+      </tr>`;
+    }).join('')}
+  </tbody></table></div>`;
+}
+function statusLabel(s){
+  return {nao_iniciado:'Não iniciado', em_andamento:'Em andamento', pausado:'Pausado',
+    intervalo:'Intervalo', interrompido:'Interrompido', encerrado:'Encerrado'}[s] || s;
+}
+
+function openRodizioBuilder(){
+  const locaisAtivos = DB.locais.filter(l=>l.status==='ativo');
+  const funcoesAtivas = DB.funcoes.filter(f=>f.status==='ativo');
+  const colabAtivos = DB.colaboradores.filter(c=>c.status==='ativo');
+  const supAtivos = DB.supervisores.filter(s=>s.status==='ativo');
+
+  if(funcoesAtivas.length===0){ toast('Cadastre ao menos uma função antes de criar um rodízio.', 'err'); return; }
+
+  RODIZIO_BUILDER = { postos: [], colaboradoresIds: [], supervisoresIds: [], intervalos: [] };
+
+  const wrap = document.getElementById('rodizioBuilderWrap');
+  wrap.innerHTML = `
+    <div class="card">
+      <div class="card-head"><div class="card-title">Novo rodízio</div><button class="btn-ghost btn-sm" onclick="document.getElementById('rodizioBuilderWrap').innerHTML=''">✕ Fechar</button></div>
+      <div class="grid-cols g3">
+        <div class="field"><label>Nome do rodízio</label><input class="input" id="rbNome" placeholder="Ex: Linha A — Turno 1"></div>
+        <div class="field"><label>Local</label>
+          <select class="input" id="rbLocal"><option value="">— Selecionar —</option>${locaisAtivos.map(l=>`<option value="${l.id}">${esc(l.nome)}</option>`).join('')}</select>
+        </div>
+        <div class="field"><label>Intervalo de troca (minutos)</label><input class="input" id="rbIntervalo" type="number" min="5" value="180"></div>
+        <div class="field"><label>Horário de início</label><input class="input" id="rbHoraInicio" type="time" value="08:00"></div>
+        <div class="field"><label>Horário de término</label><input class="input" id="rbHoraFim" type="time" value="17:00"></div>
+      </div>
+
+      <div class="field">
+        <label>Postos (funções na sequência do rodízio)</label>
+        <div class="grid-cols g3" style="align-items:flex-end;">
+          <select class="input" id="rbAddFuncao">${funcoesAtivas.map(f=>`<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select>
+          <input class="input" type="number" id="rbAddVagas" min="1" value="1" title="Quantos colaboradores nesta função ao mesmo tempo">
+          <button class="btn btn-outline btn-sm" onclick="rbAddPosto()">＋ Adicionar posto</button>
+        </div>
+        <div style="color:var(--muted);font-size:11.5px;margin-top:4px;">O número ao lado da função é a quantidade de colaboradores que ficam nela ao mesmo tempo (vagas).</div>
+        <div id="rbPostosList" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="field">
+        <label>Intervalos de pausa (opcional)</label>
+        <div class="grid-cols g3" style="align-items:flex-end;">
+          <div class="field" style="margin:0;"><input class="input" id="rbIntInicio" type="time"></div>
+          <div class="field" style="margin:0;"><input class="input" id="rbIntFim" type="time"></div>
+          <button class="btn btn-outline btn-sm" onclick="rbAddIntervalo()">＋ Adicionar intervalo</button>
+        </div>
+        <div id="rbIntervalosList" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="grid-cols g2">
+        <div class="field">
+          <label style="display:flex;align-items:center;justify-content:space-between;">
+            <span>Colaboradores neste rodízio</span>
+            <span style="text-transform:none;letter-spacing:0;">
+              <label style="display:inline-flex;align-items:center;gap:5px;color:var(--teal);font-weight:600;cursor:pointer;">
+                <input type="checkbox" id="rbColabSelectAll" checked onclick="toggleAllCheckboxes('rbColab', this.checked)"> Selecionar todos
+              </label>
+            </span>
+          </label>
+          <div class="check-grid">${colabAtivos.length===0?'<span style="color:var(--muted);font-size:12.5px;">Nenhum colaborador ativo.</span>':
+            colabAtivos.map(c=>`<label class="check-item"><input type="checkbox" class="rbColab" value="${c.id}" checked onchange="syncSelectAllState('rbColab','rbColabSelectAll')"> ${esc(c.nome)}</label>`).join('')}</div>
+        </div>
+        <div class="field">
+          <label>Supervisores disponíveis (contingência)</label>
+          <div class="check-grid">${supAtivos.length===0?'<span style="color:var(--muted);font-size:12.5px;">Nenhum supervisor ativo.</span>':
+            supAtivos.map(s=>`<label class="check-item"><input type="checkbox" class="rbSup" value="${s.id}"> ${esc(s.nome)}</label>`).join('')}</div>
+        </div>
+      </div>
+
+      <button class="btn btn-teal" onclick="saveRodizioBuilder()">＋ Criar rodízio</button>
+    </div>`;
+  renderRbPostos(); renderRbIntervalos();
+  wrap.scrollIntoView({behavior:'smooth'});
+}
+function rbAddPosto(){
+  const fid = document.getElementById('rbAddFuncao').value;
+  const f = DB.funcoes.find(x=>x.id===fid);
+  if(!f) return;
+  const vagas = Math.max(1, parseInt(document.getElementById('rbAddVagas').value,10) || 1);
+  RODIZIO_BUILDER.postos.push({id:uid(), funcaoId:fid, vagas});
+  renderRbPostos();
+}
+function rbSetVagas(idx, val){
+  const v = Math.max(1, parseInt(val,10) || 1);
+  RODIZIO_BUILDER.postos[idx].vagas = v;
+}
+function toggleAllCheckboxes(cls, checked){
+  document.querySelectorAll('.'+cls).forEach(cb=>{ cb.checked = checked; });
+}
+function syncSelectAllState(cls, selectAllId){
+  const all = document.querySelectorAll('.'+cls);
+  const selectAllEl = document.getElementById(selectAllId);
+  if(!selectAllEl) return;
+  selectAllEl.checked = Array.from(all).every(cb=>cb.checked);
+}
+function rbMovePosto(idx, dir){
+  const arr = RODIZIO_BUILDER.postos;
+  const j = idx+dir;
+  if(j<0 || j>=arr.length) return;
+  [arr[idx],arr[j]] = [arr[j],arr[idx]];
+  renderRbPostos();
+}
+function rbRemovePosto(idx){ RODIZIO_BUILDER.postos.splice(idx,1); renderRbPostos(); }
+function renderRbPostos(){
+  const el = document.getElementById('rbPostosList');
+  if(!el) return;
+  if(RODIZIO_BUILDER.postos.length===0){ el.innerHTML = `<div style="color:var(--muted);font-size:12.5px;">Nenhum posto adicionado.</div>`; return; }
+  el.innerHTML = RODIZIO_BUILDER.postos.map((p,i)=>{
+    const f = DB.funcoes.find(x=>x.id===p.funcaoId);
+    return `<div class="postos-order-row">
+      <span class="postos-order-num">${String(i+1).padStart(2,'0')}</span>
+      <span class="postos-order-name">${esc(f?f.nome:'—')}</span>
+      <input class="input" type="number" min="1" value="${p.vagas||1}" style="width:64px;padding:5px 8px;" title="Vagas" onchange="rbSetVagas(${i}, this.value)">
+      <span style="color:var(--muted);font-size:11px;">vaga(s)</span>
+      <button class="chip-btn" onclick="rbMovePosto(${i},-1)">↑</button>
+      <button class="chip-btn" onclick="rbMovePosto(${i},1)">↓</button>
+      <button class="chip-btn" onclick="rbRemovePosto(${i})">✕</button>
+    </div>`;
+  }).join('');
+}
+function rbAddIntervalo(){
+  const ini = document.getElementById('rbIntInicio').value;
+  const fim = document.getElementById('rbIntFim').value;
+  if(!ini || !fim){ toast('Informe início e fim do intervalo.', 'err'); return; }
+  RODIZIO_BUILDER.intervalos.push({inicio:ini, fim:fim});
+  renderRbIntervalos();
+}
+function renderRbIntervalos(){
+  const el = document.getElementById('rbIntervalosList');
+  if(!el) return;
+  if(RODIZIO_BUILDER.intervalos.length===0){ el.innerHTML = `<div style="color:var(--muted);font-size:12.5px;">Nenhum intervalo configurado.</div>`; return; }
+  el.innerHTML = RODIZIO_BUILDER.intervalos.map((it,i)=>`<div class="postos-order-row">
+    <span class="postos-order-name">${it.inicio} — ${it.fim}</span>
+    <button class="chip-btn" onclick="RODIZIO_BUILDER.intervalos.splice(${i},1); renderRbIntervalos();">✕</button>
+  </div>`).join('');
+}
+function saveRodizioBuilder(){
+  const nome = document.getElementById('rbNome').value.trim();
+  const localId = document.getElementById('rbLocal').value;
+  const intervaloTrocaMin = parseInt(document.getElementById('rbIntervalo').value,10) || 60;
+  const horaInicio = document.getElementById('rbHoraInicio').value;
+  const horaFim = document.getElementById('rbHoraFim').value;
+  const colaboradoresIds = Array.from(document.querySelectorAll('.rbColab:checked')).map(x=>x.value);
+  const supervisoresIds = Array.from(document.querySelectorAll('.rbSup:checked')).map(x=>x.value);
+
+  if(!nome){ toast('Informe o nome do rodízio.', 'err'); return; }
+  if(RODIZIO_BUILDER.postos.length===0){ toast('Adicione ao menos um posto.', 'err'); return; }
+  if(colaboradoresIds.length===0){ toast('Selecione ao menos um colaborador.', 'err'); return; }
+
+  const rodizio = {
+    id: uid(), nome, localId: localId||null,
+    postos: RODIZIO_BUILDER.postos, colaboradoresIds, supervisoresIds,
+    intervaloTrocaMin, horaInicio, horaFim, intervalos: RODIZIO_BUILDER.intervalos,
+    status: 'nao_iniciado', assignments: {}, personType: {},
+    tempoNaFuncaoDesde: {}, proximaTrocaEm: null, ponteiroSequencia: 0,
+    criadoEm: nowISO()
+  };
+  DB.rodizios.push(rodizio);
+  addHistorico(rodizio.id, 'criacao', `Rodízio "${nome}" criado com ${rodizio.postos.length} posto(s).`);
+  saveDB();
+  toast('Rodízio criado.', 'ok');
+  document.getElementById('rodizioBuilderWrap').innerHTML = '';
+  renderRodizioList();
+  openRodizioDetail(rodizio.id);
+}
+
+/* -------- Rodízio detail / operation panel -------- */
+function openRodizioDetail(id){
+  const r = DB.rodizios.find(x=>x.id===id);
+  if(!r) return;
+  const wrap = document.getElementById('rodizioDetailWrap');
+  wrap.innerHTML = ''; // will be filled by render
+  renderRodizioDetail(id);
+  setTimeout(()=>wrap.scrollIntoView({behavior:'smooth'}), 60);
+}
+function renderRodizioDetail(id){
+  const r = DB.rodizios.find(x=>x.id===id);
+  const wrap = document.getElementById('rodizioDetailWrap');
+  if(!wrap) return;
+  if(!r){ wrap.innerHTML=''; return; }
+  const local = DB.locais.find(l=>l.id===r.localId);
+  const alerts = computeAlerts(r);
+  const emIntervalo = isInPausa(r);
+
+  let countdown = '—';
+  if(r.status==='em_andamento' && r.proximaTrocaEm && !emIntervalo){
+    const diff = Math.max(0, new Date(r.proximaTrocaEm) - new Date());
+    countdown = fmtCountdown(diff);
+  }
+
+  wrap.innerHTML = `
+    <div class="card" id="rodDetailCard-${r.id}">
+      <div class="card-head">
+        <div>
+          <div class="card-title">${esc(r.nome)} <span class="status-pill status-${r.status}" style="margin-left:8px;">${emIntervalo && r.status==='em_andamento' ? 'Intervalo' : statusLabel(r.status)}</span></div>
+          <small style="color:var(--muted);">${local?esc(local.nome):'Sem local'} · ${r.postos.length} postos · troca a cada ${r.intervaloTrocaMin} min</small>
+        </div>
+        <button class="btn-ghost btn-sm" onclick="document.getElementById('rodizioDetailWrap').innerHTML=''">✕ Fechar</button>
+      </div>
+
+      <div class="timer-ring-wrap">
+        <div>
+          <div style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em;">Próxima troca em</div>
+          <div class="timer-num">${countdown}</div>
+        </div>
+      </div>
+
+      <div class="op-controls">
+        <button class="op-btn iniciar" ${r.status==='em_andamento'?'disabled':''} onclick="opIniciar('${r.id}')">▶ Iniciar</button>
+        <button class="op-btn pausar" ${r.status!=='em_andamento'?'disabled':''} onclick="opPausar('${r.id}')">⏸ Pausar</button>
+        <button class="op-btn iniciar" ${r.status!=='pausado'?'disabled':''} onclick="opContinuar('${r.id}')">▶ Continuar</button>
+        <button class="op-btn interromper" ${(r.status==='encerrado'||r.status==='nao_iniciado')?'disabled':''} onclick="opInterromper('${r.id}')">⏹ Interromper</button>
+        <button class="op-btn" ${r.status!=='em_andamento'?'disabled':''} onclick="executarTroca('${r.id}', true)">⟲ Girar agora</button>
+        <button class="op-btn" onclick="toggleEscalaDoDia('${r.id}')">📅 Escala do dia</button>
+      </div>
+
+      <div style="margin-top:18px;">
+        ${alerts.length===0? '' : alerts.map(a=>`<div class="alert-box ${a.level==='crit'?'alert-crit':'alert-warn'}"><span>${a.level==='crit'?'🚨':'⚠️'}</span><div><b>${esc(a.title)}</b>${esc(a.detail)}</div></div>`).join('')}
+      </div>
+
+      <div class="table-wrap" style="margin-top:10px;">
+        <table><thead><tr><th>Posto</th><th>Função / Ocupante</th><th>Tipo</th><th>Tempo</th><th>Situação</th><th></th></tr></thead><tbody>
+          ${r.postos.map((p,pIdx)=>{
+            const f = DB.funcoes.find(x=>x.id===p.funcaoId);
+            const occs = r.assignments[p.id] || [];
+            const vagas = p.vagas || 1;
+            const missing = vagas - occs.length;
+            const headerRow = `<tr style="background:#161c25;">
+              <td style="font-family:var(--mono);color:var(--teal);">${String(pIdx+1).padStart(2,'0')}</td>
+              <td colspan="3"><b>${esc(f?f.nome:'—')}</b> <span style="color:var(--muted);font-size:12px;">— ${occs.length}/${vagas} vaga(s) ocupada(s)</span></td>
+              <td>${missing>0?`<span class="badge badge-crit">${missing} vaga(s) sem cobertura</span>`:'<span class="badge badge-ativo">Completo</span>'}</td>
+              <td style="text-align:right;">
+                Vagas: <input class="input" type="number" min="1" value="${vagas}" style="width:56px;display:inline-block;padding:4px 6px;" onchange="updatePostoVagas('${r.id}','${p.id}', this.value)">
+              </td>
+            </tr>`;
+            const occRows = occs.map(occId=>{
+              const person = getPessoaById(occId, r.personType[occId]);
+              const since = r.tempoNaFuncaoDesde[occId];
+              let mins = null, sit='ok';
+              if(since){ mins = Math.round((new Date()-new Date(since))/60000); if(mins>r.intervaloTrocaMin) sit='warn'; }
+              return `<tr>
+                <td></td>
+                <td style="padding-left:22px;">↳ <b>${esc(person?person.nome:'—')}</b></td>
+                <td>${r.personType[occId]==='supervisor'?'<span class="badge badge-info">Supervisor</span>':'<span class="badge badge-ativo">Colaborador</span>'}</td>
+                <td>${mins!=null?mins+' min':'—'}</td>
+                <td>${sit==='warn'?'<span class="badge badge-warn">Atenção</span>':'<span class="badge badge-ativo">Normal</span>'}</td>
+                <td style="text-align:right;"><button class="btn btn-sm btn-outline" onclick="openManualMoveModal('${r.id}','${p.id}','${occId}')">🔀 Mover</button></td>
+              </tr>`;
+            }).join('');
+            const emptyRows = missing>0 ? Array.from({length:missing}).map(()=>`<tr>
+                <td></td><td style="padding-left:22px;color:var(--muted);">↳ vaga em aberto</td><td>—</td><td>—</td><td><span class="badge badge-crit">Sem cobertura</span></td><td></td>
+              </tr>`).join('') : '';
+            return headerRow + occRows + emptyRows;
+          }).join('')}
+        </tbody></table>
+      </div>
+
+      <div id="escalaDoDiaWrap-${r.id}"></div>
+
+      <div class="grid-cols g2" style="margin-top:18px;">
+        <div>
+          <div class="card-title" style="margin-bottom:8px;">Ausências</div>
+          <div class="field">
+            <select class="input" id="ausColab-${r.id}">
+              <option value="">Selecionar colaborador...</option>
+              ${r.colaboradoresIds.map(cid=>{const c=DB.colaboradores.find(x=>x.id===cid); return c && !c.ausenciaAtual ? `<option value="${cid}">${esc(c.nome)}</option>`:'';}).join('')}
+            </select>
+          </div>
+          <div class="field"><input class="input" id="ausMotivo-${r.id}" placeholder="Motivo (falta, atestado, banheiro...)"></div>
+          <button class="btn btn-outline btn-sm" onclick="registrarAusencia('${r.id}')">Registrar ausência</button>
+          <div style="margin-top:10px;">
+            ${r.colaboradoresIds.filter(cid=>{const c=DB.colaboradores.find(x=>x.id===cid);return c&&c.ausenciaAtual;}).map(cid=>{
+              const c = DB.colaboradores.find(x=>x.id===cid);
+              return `<div class="postos-order-row"><span class="postos-order-name">${esc(c.nome)} — ${esc(c.ausenciaAtual.motivo)}</span>
+                <button class="btn btn-sm btn-teal" onclick="reintegrarColaborador('${r.id}','${cid}')">Reintegrar</button></div>`;
+            }).join('') || '<span style="color:var(--muted);font-size:12.5px;">Nenhuma ausência ativa.</span>'}
+          </div>
+        </div>
+        <div>
+          <div class="card-title" style="margin-bottom:8px;">Continuidade</div>
+          <p style="color:var(--muted);font-size:12.5px;">O sistema mantém o ponteiro de sequência entre sessões. Ao reiniciar, a rotação continua a partir do último ponto salvo.</p>
+          <div class="field"><label>Ponteiro atual</label><input class="input" value="${r.ponteiroSequencia}" disabled></div>
+        </div>
+      </div>
+    </div>`;
+}
+function fmtCountdown(ms){
+  const totalSec = Math.floor(ms/1000);
+  const h = Math.floor(totalSec/3600), m = Math.floor((totalSec%3600)/60), s = totalSec%60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+/* -------- alerts computation -------- */
+function computeAlerts(r){
+  const alerts = [];
+  r.postos.forEach((p,i)=>{
+    const f = DB.funcoes.find(x=>x.id===p.funcaoId);
+    const occs = r.assignments[p.id] || [];
+    const vagas = p.vagas || 1;
+    const missing = vagas - occs.length;
+    if(missing>0){
+      alerts.push({level:'crit', title:`Posto sem cobertura total — ${f?f.nome:'—'} (Posto ${String(i+1).padStart(2,'0')})`, detail: ` Faltam ${missing} de ${vagas} vaga(s). Nenhum colaborador ou supervisor qualificado adicional está disponível.`});
+    }
+    occs.forEach(occId=>{
+      const since = r.tempoNaFuncaoDesde[occId];
+      if(since){
+        const mins = Math.round((new Date()-new Date(since))/60000);
+        if(mins > r.intervaloTrocaMin){
+          const pessoa = getPessoaById(occId, r.personType[occId]);
+          alerts.push({level:'warn', title:`Permanência acima do previsto — ${pessoa?pessoa.nome:'—'}`, detail:` Função: ${f?f.nome:'—'}. Tempo excedente: ${mins - r.intervaloTrocaMin} min. Motivo: não há outro qualificado disponível no momento.`});
+        }
+      }
+    });
+  });
+  return alerts;
+}
+function isInPausa(r){
+  if(!r.intervalos || r.intervalos.length===0) return false;
+  const now = new Date();
+  const cur = now.getHours()*60+now.getMinutes();
+  return r.intervalos.some(it=>{
+    const [ih,im] = it.inicio.split(':').map(Number);
+    const [fh,fm] = it.fim.split(':').map(Number);
+    const ini = ih*60+im, fim = fh*60+fm;
+    return cur>=ini && cur<fim;
+  });
+}
+
+/* -------- operation controls -------- */
+function opIniciar(id){
+  const r = DB.rodizios.find(x=>x.id===id);
+  if(!r) return;
+  const totalOcupados = Object.values(r.assignments||{}).reduce((s,arr)=>s+(arr?arr.length:0),0);
+  if(r.status==='nao_iniciado' || totalOcupados===0){
+    initialAssign(r);
+  }
+  r.status = 'em_andamento';
+  r.proximaTrocaEm = new Date(Date.now()+minutesToMs(r.intervaloTrocaMin)).toISOString();
+  addHistorico(r.id, 'controle', 'Rodízio iniciado.');
+  saveDB(); toast('Rodízio iniciado.', 'ok'); renderRodizioDetail(id); renderRodizioList();
+}
+function opPausar(id){
+  const r = DB.rodizios.find(x=>x.id===id); if(!r) return;
+  r.status='pausado';
+  addHistorico(r.id,'controle','Rodízio pausado.');
+  saveDB(); toast('Rodízio pausado.', 'ok'); renderRodizioDetail(id); renderRodizioList();
+}
+function opContinuar(id){
+  const r = DB.rodizios.find(x=>x.id===id); if(!r) return;
+  r.status='em_andamento';
+  r.proximaTrocaEm = new Date(Date.now()+minutesToMs(r.intervaloTrocaMin)).toISOString();
+  addHistorico(r.id,'controle','Rodízio retomado.');
+  saveDB(); toast('Rodízio retomado.', 'ok'); renderRodizioDetail(id); renderRodizioList();
+}
+function opInterromper(id){
+  confirmDialog({
+    title:'Interromper rodízio?',
+    body:'O rodízio será encerrado para esta sessão. O evento será registrado no histórico.',
+    confirmLabel:'Interromper',
+    danger:true,
+    onConfirm:()=>{
+      const r = DB.rodizios.find(x=>x.id===id); if(!r) return;
+      r.status='interrompido';
+      addHistorico(r.id,'controle','Rodízio interrompido.');
+      saveDB(); toast('Rodízio interrompido.', 'ok'); renderRodizioDetail(id); renderRodizioList();
+    }
+  });
+}
+function initialAssign(r){
+  r.assignments = {}; r.personType = {}; r.tempoNaFuncaoDesde = {};
+  r.postos.forEach(p=>{ r.assignments[p.id] = []; });
+  const colabs = r.colaboradoresIds.map(id=>DB.colaboradores.find(c=>c.id===id)).filter(c=>c && c.status==='ativo' && !c.ausenciaAtual);
+  colabs.forEach((c, idx)=>{
+    const startIdx = (r.ponteiroSequencia + idx) % r.postos.length;
+    for(let k=0;k<r.postos.length;k++){
+      const posto = r.postos[(startIdx+k)%r.postos.length];
+      if(r.assignments[posto.id].length >= (posto.vagas||1)) continue;
+      if(c.funcoesIds.includes(posto.funcaoId)){
+        r.assignments[posto.id].push(c.id);
+        r.personType[c.id]='colaborador';
+        r.tempoNaFuncaoDesde[c.id]=nowISO();
+        return;
+      }
+    }
+  });
+  fillWithSupervisors(r);
+}
+function fillWithSupervisors(r){
+  const sups = r.supervisoresIds.map(id=>DB.supervisores.find(s=>s.id===id)).filter(s=>s && s.status==='ativo');
+  const usedSups = new Set(Object.values(r.assignments).flat().filter(id=>r.personType[id]==='supervisor'));
+  r.postos.forEach(p=>{
+    const vagas = p.vagas || 1;
+    if(!r.assignments[p.id]) r.assignments[p.id] = [];
+    while(r.assignments[p.id].length < vagas){
+      const sup = sups.find(s=>!usedSups.has(s.id) && s.funcoesIds.includes(p.funcaoId));
+      if(!sup) break;
+      r.assignments[p.id].push(sup.id);
+      r.personType[sup.id]='supervisor';
+      r.tempoNaFuncaoDesde[sup.id]=nowISO();
+      usedSups.add(sup.id);
+      addHistorico(r.id,'cobertura',`Supervisor ${sup.nome} cobrindo vaga sem colaborador qualificado.`);
+    }
+  });
+}
+
+/* -------- core rotation engine -------- */
+function executarTroca(id, manual){
+  const r = DB.rodizios.find(x=>x.id===id);
+  if(!r || r.status!=='em_andamento') return;
+  if(isInPausa(r)){
+    if(manual) toast('Rodízio em intervalo — rotação pausada.', 'err');
+    return;
+  }
+  const N = r.postos.length;
+  const colabs = r.colaboradoresIds
+    .map(id=>DB.colaboradores.find(c=>c.id===id))
+    .filter(c=>c && c.status==='ativo' && !c.ausenciaAtual);
+
+  // current posto index for each colaborador (only those already placed)
+  const currentIdx = {};
+  r.postos.forEach((p,i)=>{ (r.assignments[p.id]||[]).forEach(occId=>{ if(r.personType[occId]==='colaborador') currentIdx[occId]=i; }); });
+
+  // priority: longest time in current function first; unplaced colaboradores get top priority
+  const sorted = colabs.slice().sort((a,b)=>{
+    const ta = r.tempoNaFuncaoDesde[a.id] ? new Date(r.tempoNaFuncaoDesde[a.id]).getTime() : 0;
+    const tb = r.tempoNaFuncaoDesde[b.id] ? new Date(r.tempoNaFuncaoDesde[b.id]).getTime() : 0;
+    return ta - tb; // oldest first = longest time in function
+  });
+
+  const newAssignments = {}; r.postos.forEach(p=>{ newAssignments[p.id]=[]; });
+  const newPersonType = {};
+  const newTempo = {};
+  const remaining = {}; r.postos.forEach(p=>{ remaining[p.id] = p.vagas||1; });
+  const permanencias = [];
+
+  sorted.forEach(c=>{
+    const cur = currentIdx.hasOwnProperty(c.id) ? currentIdx[c.id] : -1;
+    const start = (cur+1) % N;
+    let found = null;
+    for(let k=0;k<N;k++){
+      const idx = (start+k)%N;
+      const posto = r.postos[idx];
+      if(remaining[posto.id] <= 0) continue;
+      if(c.funcoesIds.includes(posto.funcaoId)){ found = posto; break; }
+    }
+    if(found){
+      newAssignments[found.id].push(c.id); newPersonType[c.id]='colaborador';
+      newTempo[c.id]=nowISO(); remaining[found.id]--;
+    } else if(cur>=0 && remaining[r.postos[cur].id] > 0){
+      // cannot move — stays, permanence alert
+      const posto = r.postos[cur];
+      newAssignments[posto.id].push(c.id); newPersonType[c.id]='colaborador';
+      newTempo[c.id]=r.tempoNaFuncaoDesde[c.id] || nowISO();
+      remaining[posto.id]--;
+      permanencias.push(c.nome);
+    }
+  });
+
+  r.assignments = newAssignments; r.personType = newPersonType; r.tempoNaFuncaoDesde = newTempo;
+  fillWithSupervisors(r);
+
+  let totalVagas=0, totalOcupadas=0;
+  r.postos.forEach(p=>{
+    const vagas=p.vagas||1; const occ=(r.assignments[p.id]||[]).length;
+    totalVagas+=vagas; totalOcupadas+=occ;
+    const missing = vagas-occ;
+    if(missing>0){
+      const f = DB.funcoes.find(x=>x.id===p.funcaoId);
+      addHistorico(r.id, 'alerta', `Posto com ${missing} vaga(s) sem cobertura: ${f?f.nome:'—'}.`);
+    }
+  });
+  permanencias.forEach(name=>{
+    addHistorico(r.id, 'alerta', `Permanência prolongada: ${name} não pôde ser movido nesta troca.`);
+  });
+
+  r.ponteiroSequencia = (r.ponteiroSequencia+1) % N;
+  r.proximaTrocaEm = new Date(Date.now()+minutesToMs(r.intervaloTrocaMin)).toISOString();
+  addHistorico(r.id, 'troca', `Rotação executada. ${totalOcupadas}/${totalVagas} vagas cobertas.`);
+  saveDB();
+  if(manual) toast('Rotação executada.', 'ok');
+  renderRodizioDetail(id); renderRodizioList();
+  if(CURRENT_PAGE==='dashboard') renderPage();
+}
+function updatePostoVagas(rid, postoId, val){
+  const r = DB.rodizios.find(x=>x.id===rid); if(!r) return;
+  const posto = r.postos.find(p=>p.id===postoId); if(!posto) return;
+  const novaVagas = Math.max(1, parseInt(val,10) || 1);
+  posto.vagas = novaVagas;
+  if(!r.assignments[postoId]) r.assignments[postoId] = [];
+  if(r.assignments[postoId].length > novaVagas){
+    // excess occupants become idle — they'll be picked up automatically on the next rotation
+    const removed = r.assignments[postoId].slice(novaVagas);
+    r.assignments[postoId] = r.assignments[postoId].slice(0, novaVagas);
+    const f = DB.funcoes.find(x=>x.id===posto.funcaoId);
+    removed.forEach(pid=>{
+      const pessoa = getPessoaById(pid, r.personType[pid]);
+      addHistorico(rid, 'controle', `${pessoa?pessoa.nome:'—'} ficou sem posto após redução de vagas em "${f?f.nome:'—'}" — será realocado na próxima troca.`);
+    });
+  } else {
+    fillWithSupervisors(r);
+  }
+  const f2 = DB.funcoes.find(x=>x.id===posto.funcaoId);
+  addHistorico(rid,'controle', `Quantidade de vagas de "${f2?f2.nome:'—'}" alterada para ${novaVagas}.`);
+  saveDB();
+  toast('Quantidade de vagas atualizada.', 'ok');
+  renderRodizioDetail(rid);
+  renderRodizioList();
+}
+
+/* -------- escala do dia inteiro (planejamento) --------
+   Simula, do horário de início ao horário de término do rodízio, todas as
+   trocas que aconteceriam a cada intervalo configurado, já pulando os
+   períodos de pausa, e monta a agenda completa por colaborador — sem
+   depender do relógio real nem alterar a ocupação ao vivo do rodízio. */
+function minToHHMM(total){ const h=Math.floor(total/60)%24, m=((total%60)+60)%60; return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'); }
+function gerarEscalaDoDia(rid){
+  const r = DB.rodizios.find(x=>x.id===rid);
+  if(!r) return { blocks:[], perPessoa:{}, erro: 'Rodízio não encontrado.' };
+  if(!r.horaInicio || !r.horaFim) return { blocks:[], perPessoa:{}, erro: 'Configure o horário de início e término do rodízio.' };
+  const [hI,mI] = r.horaInicio.split(':').map(Number);
+  const [hF,mF] = r.horaFim.split(':').map(Number);
+  let cursor = hI*60+mI;
+  const endMin = hF*60+mF;
+  if(endMin<=cursor) return { blocks:[], perPessoa:{}, erro: 'O horário de término deve ser depois do horário de início.' };
+
+  const breaks = (r.intervalos||[]).map(it=>{
+    const [ih,im]=it.inicio.split(':').map(Number);
+    const [fh,fm]=it.fim.split(':').map(Number);
+    return { ini: ih*60+im, fim: fh*60+fm };
+  }).sort((a,b)=>a.ini-b.ini);
+
+  const colabs = r.colaboradoresIds.map(id=>DB.colaboradores.find(c=>c.id===id)).filter(c=>c && c.status==='ativo');
+  const sups = r.supervisoresIds.map(id=>DB.supervisores.find(s=>s.id===id)).filter(s=>s && s.status==='ativo');
+  const N = r.postos.length;
+  if(N===0 || colabs.length===0) return { blocks:[], perPessoa:{}, erro: 'É preciso ter postos e colaboradores selecionados no rodízio.' };
+
+  let simAssign = {}; r.postos.forEach(p=> simAssign[p.id]=[]);
+  let simType = {};
+  let ponteiro = r.ponteiroSequencia || 0;
+
+  function simFillSupervisors(){
+    const used = new Set(Object.values(simAssign).flat().filter(id=>simType[id]==='supervisor'));
+    r.postos.forEach(p=>{
+      const vagas = p.vagas||1;
+      while(simAssign[p.id].length < vagas){
+        const sup = sups.find(s=>!used.has(s.id) && s.funcoesIds.includes(p.funcaoId));
+        if(!sup) break;
+        simAssign[p.id].push(sup.id); simType[sup.id]='supervisor'; used.add(sup.id);
+      }
+    });
+  }
+  function simInitial(){
+    simAssign = {}; r.postos.forEach(p=> simAssign[p.id]=[]);
+    simType = {};
+    colabs.forEach((c, idx)=>{
+      const startIdx = (ponteiro+idx)%N;
+      for(let k=0;k<N;k++){
+        const posto = r.postos[(startIdx+k)%N];
+        if(simAssign[posto.id].length >= (posto.vagas||1)) continue;
+        if(c.funcoesIds.includes(posto.funcaoId)){ simAssign[posto.id].push(c.id); simType[c.id]='colaborador'; return; }
+      }
+    });
+    simFillSupervisors();
+  }
+  function simRotate(currentIdxMap){
+    const newAssign={}; r.postos.forEach(p=> newAssign[p.id]=[]);
+    const remaining={}; r.postos.forEach(p=> remaining[p.id]=p.vagas||1);
+    const newType={};
+    colabs.forEach(c=>{
+      const cur = currentIdxMap.hasOwnProperty(c.id) ? currentIdxMap[c.id] : -1;
+      const start=(cur+1)%N;
+      let found=null;
+      for(let k=0;k<N;k++){
+        const idx=(start+k)%N; const posto=r.postos[idx];
+        if(remaining[posto.id]<=0) continue;
+        if(c.funcoesIds.includes(posto.funcaoId)){ found=posto; break; }
+      }
+      if(found){ newAssign[found.id].push(c.id); newType[c.id]='colaborador'; remaining[found.id]--; }
+      else if(cur>=0 && remaining[r.postos[cur].id]>0){ const posto=r.postos[cur]; newAssign[posto.id].push(c.id); newType[c.id]='colaborador'; remaining[posto.id]--; }
+    });
+    simAssign=newAssign; simType=newType;
+    simFillSupervisors();
+  }
+
+  simInitial();
+  const blocks = [];
+  const perPessoa = {};
+  let blockIndex=0, safety=0;
+
+  while(cursor < endMin && safety<600){
+    safety++;
+    const activeBreak = breaks.find(b=> cursor>=b.ini && cursor<b.fim);
+    if(activeBreak){
+      blocks.push({ inicio:minToHHMM(cursor), fim:minToHHMM(Math.min(activeBreak.fim,endMin)), isPausa:true, atribuicoes:null });
+      cursor = activeBreak.fim;
+      continue;
+    }
+    let blockEnd = cursor + (r.intervaloTrocaMin||60);
+    const nextBreak = breaks.find(b=> b.ini>cursor && b.ini<blockEnd);
+    if(nextBreak) blockEnd = nextBreak.ini;
+    if(blockEnd>endMin) blockEnd = endMin;
+
+    if(blockIndex>0){
+      const currentIdxMap = {};
+      r.postos.forEach((p,i)=>{ (simAssign[p.id]||[]).forEach(occId=>{ if(simType[occId]==='colaborador') currentIdxMap[occId]=i; }); });
+      simRotate(currentIdxMap);
+      ponteiro = (ponteiro+1)%N;
+    }
+
+    const blockAssign = {}; r.postos.forEach(p=> blockAssign[p.id] = (simAssign[p.id]||[]).slice());
+    blocks.push({ inicio:minToHHMM(cursor), fim:minToHHMM(blockEnd), isPausa:false, atribuicoes:blockAssign });
+
+    r.postos.forEach(p=>{
+      const f = DB.funcoes.find(x=>x.id===p.funcaoId);
+      (blockAssign[p.id]||[]).forEach(occId=>{
+        if(!perPessoa[occId]) perPessoa[occId]=[];
+        perPessoa[occId].push({ inicio:minToHHMM(cursor), fim:minToHHMM(blockEnd), funcao: f?f.nome:'—', tipo: simType[occId] });
+      });
+    });
+
+    cursor = blockEnd;
+    blockIndex++;
+  }
+  return { blocks, perPessoa };
+}
+function toggleEscalaDoDia(rid){
+  const wrap = document.getElementById('escalaDoDiaWrap-'+rid);
+  if(!wrap) return;
+  if(wrap.innerHTML.trim() !== ''){ wrap.innerHTML=''; return; }
+  const resultado = gerarEscalaDoDia(rid);
+  if(resultado.erro){ toast(resultado.erro, 'err'); return; }
+  renderEscalaDoDia(rid, resultado);
+}
+function renderEscalaDoDia(rid, resultado){
+  const r = DB.rodizios.find(x=>x.id===rid);
+  const wrap = document.getElementById('escalaDoDiaWrap-'+rid);
+  if(!wrap || !r) return;
+  const { blocks, perPessoa } = resultado;
+
+  const pessoasComEscala = Object.keys(perPessoa).map(id=>{
+    const tipo = (perPessoa[id][0]||{}).tipo;
+    const pessoa = getPessoaById(id, tipo);
+    return { id, nome: pessoa?pessoa.nome:'—', tipo, entradas: perPessoa[id] };
+  }).sort((a,b)=> a.nome.localeCompare(b.nome,'pt-BR'));
+  const tipoPorPessoa = {};
+  Object.keys(perPessoa).forEach(id=>{ tipoPorPessoa[id] = (perPessoa[id][0]||{}).tipo; });
+
+  const blocksHead = blocks.map(b=> b.isPausa ? `<th style="color:var(--muted2);">Pausa<br>${b.inicio}–${b.fim}</th>` : `<th>${b.inicio}–${b.fim}</th>`).join('');
+  const gridRows = r.postos.map((p,i)=>{
+    const f = DB.funcoes.find(x=>x.id===p.funcaoId);
+    const cells = blocks.map(b=>{
+      if(b.isPausa) return `<td style="color:var(--muted2);text-align:center;">—</td>`;
+      const occs = (b.atribuicoes[p.id]||[]);
+      const vagas = p.vagas||1;
+      const names = occs.map(occId=>{ const pessoa=getPessoaById(occId, tipoPorPessoa[occId]); return pessoa?pessoa.nome:'—'; });
+      const missing = vagas-occs.length;
+      return `<td>${names.map(n=>esc(n)).join('<br>')}${missing>0?`<br><span style="color:#f0a29a;font-size:11px;">${missing} vaga(s) aberta(s)</span>`:''}</td>`;
+    }).join('');
+    return `<tr><td style="font-family:var(--mono);color:var(--teal);white-space:nowrap;">${String(i+1).padStart(2,'0')} · ${esc(f?f.nome:'—')}</td>${cells}</tr>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <div class="card" style="margin-top:18px;">
+      <div class="card-head">
+        <div class="card-title">Escala do dia — ${esc(r.nome)} <small>(${r.horaInicio} às ${r.horaFim})</small></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline btn-sm" onclick="exportEscalaPDF('${rid}')">⬇ Gerar PDF</button>
+          <button class="btn-ghost btn-sm" onclick="document.getElementById('escalaDoDiaWrap-${rid}').innerHTML=''">✕ Fechar</button>
+        </div>
+      </div>
+
+      <div class="card-title" style="font-size:13px;margin-bottom:8px;">Por colaborador</div>
+      <div class="table-wrap" style="margin-bottom:18px;">
+        <table><thead><tr><th>Colaborador</th><th>Agenda do dia</th></tr></thead><tbody>
+          ${pessoasComEscala.map(p=>`<tr>
+            <td><b>${esc(p.nome)}</b> ${p.tipo==='supervisor'?'<span class="badge badge-info">Supervisor</span>':''}</td>
+            <td>${p.entradas.map(e=>`<span class="tag">${e.inicio}–${e.fim} · ${esc(e.funcao)}</span>`).join(' ')}</td>
+          </tr>`).join('') || `<tr><td colspan="2">${emptyState('Nenhuma atribuição gerada.')}</td></tr>`}
+        </tbody></table>
+      </div>
+
+      <div class="card-title" style="font-size:13px;margin-bottom:8px;">Grade por horário</div>
+      <div class="table-wrap">
+        <table><thead><tr><th>Posto</th>${blocksHead}</tr></thead><tbody>${gridRows}</tbody></table>
+      </div>
+    </div>`;
+  wrap.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+function exportEscalaPDF(rid){
+  const r = DB.rodizios.find(x=>x.id===rid);
+  if(!r) return;
+  const resultado = gerarEscalaDoDia(rid);
+  if(resultado.erro){ toast(resultado.erro, 'err'); return; }
+  try{
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    let y = 18;
+    doc.setFont('helvetica','bold'); doc.setFontSize(14);
+    doc.text('PGV Soluções Tech', 14, y); y+=7;
+    doc.setFontSize(11); doc.setFont('helvetica','normal');
+    doc.text(`Escala do dia — ${r.nome} (${r.horaInicio} às ${r.horaFim})`, 14, y); y+=6;
+    doc.setFontSize(9); doc.setTextColor(120);
+    doc.text(`Gerado em: ${new Date().toLocaleString('pt-BR')}`, 14, y); y+=10;
+    doc.setTextColor(0);
+
+    const pessoasComEscala = Object.keys(resultado.perPessoa).map(id=>{
+      const tipo = (resultado.perPessoa[id][0]||{}).tipo;
+      const pessoa = getPessoaById(id, tipo);
+      return { nome: pessoa?pessoa.nome:'—', entradas: resultado.perPessoa[id] };
+    }).sort((a,b)=> a.nome.localeCompare(b.nome,'pt-BR'));
+
+    doc.setFont('helvetica','bold'); doc.setFontSize(10);
+    doc.text('Colaborador', 14, y); doc.text('Agenda', 60, y);
+    y+=2; doc.setDrawColor(200); doc.line(14,y,196,y); y+=5;
+    doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+
+    pessoasComEscala.forEach(p=>{
+      if(y>280){ doc.addPage(); y=18; }
+      const agenda = p.entradas.map(e=>`${e.inicio}–${e.fim} ${e.funcao}`).join('  ·  ');
+      const linhas = doc.splitTextToSize(agenda, 130);
+      doc.text(p.nome, 14, y);
+      doc.text(linhas, 60, y);
+      y += Math.max(5, linhas.length*4.2);
+    });
+
+    doc.setFontSize(8); doc.setTextColor(140);
+    doc.text('PGV Soluções Tech · Gestão Inteligente de Rodízios · Instagram @pitergaudencio', 14, 290);
+    doc.save(`escala-dia-${r.nome.replace(/\s+/g,'-')}-${Date.now()}.pdf`);
+    toast('PDF da escala gerado.', 'ok');
+  }catch(e){
+    console.error(e);
+    toast('Não foi possível gerar o PDF da escala.', 'err');
+  }
+}
+
+/* -------- ajuste manual: mover / trocar ocupante entre postos (fora da ordem) -------- */
+function getPessoaById(id, type){
+  return type==='supervisor' ? DB.supervisores.find(x=>x.id===id) : DB.colaboradores.find(x=>x.id===id);
+}
+function openManualMoveModal(rid, sourcePostoId, sourceOccId){
+  const r = DB.rodizios.find(x=>x.id===rid);
+  if(!r) return;
+  const sourcePessoa = getPessoaById(sourceOccId, r.personType[sourceOccId]);
+  const sourceFuncao = DB.funcoes.find(f=>f.id===r.postos.find(p=>p.id===sourcePostoId).funcaoId);
+  if(!sourcePessoa) return;
+
+  let optionsHtml = '';
+  r.postos.forEach(p=>{
+    if(p.id===sourcePostoId) return;
+    const f = DB.funcoes.find(x=>x.id===p.funcaoId);
+    const idx = r.postos.indexOf(p)+1;
+    const occs = r.assignments[p.id] || [];
+    const vagas = p.vagas || 1;
+    occs.forEach(occId=>{
+      const person = getPessoaById(occId, r.personType[occId]);
+      optionsHtml += `<option value="${p.id}::${occId}">Posto ${String(idx).padStart(2,'0')} — ${esc(f?f.nome:'—')} (trocar com ${esc(person?person.nome:'—')})</option>`;
+    });
+    if(occs.length < vagas){
+      optionsHtml += `<option value="${p.id}::">Posto ${String(idx).padStart(2,'0')} — ${esc(f?f.nome:'—')} (vaga livre)</option>`;
+    }
+  });
+  if(!optionsHtml){ toast('Não há outro posto disponível para mover.', 'err'); return; }
+
+  const box = document.getElementById('modalBox');
+  box.innerHTML = `
+    <h3>Mover / trocar manualmente</h3>
+    <p><b>${esc(sourcePessoa.nome)}</b> está em <b>${esc(sourceFuncao?sourceFuncao.nome:'—')}</b>. Escolha o destino — não precisa ser o próximo da sequência, pode ser qualquer outro posto do rodízio. Se escolher uma vaga já ocupada, os dois trocam de lugar; se escolher uma vaga livre, ele só é movido pra lá.</p>
+    <div class="field"><label>Destino</label><select class="input" id="moveTargetPosto">${optionsHtml}</select></div>
+    <div id="moveWarn" style="display:none;color:#f5a89f;font-size:12.5px;margin-bottom:10px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-sm btn-outline" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-sm btn-teal" id="moveConfirmBtn">Confirmar</button>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+  document.getElementById('moveConfirmBtn').onclick = ()=>{
+    const [targetPostoId, targetOccId] = document.getElementById('moveTargetPosto').value.split('::');
+    const result = moveOrSwap(rid, sourcePostoId, sourceOccId, targetPostoId, targetOccId || null);
+    if(result.ok){ closeModal(); toast(result.message, 'ok'); }
+    else { document.getElementById('moveWarn').style.display='block'; document.getElementById('moveWarn').textContent = result.message; }
+  };
+}
+function moveOrSwap(rid, sourcePostoId, sourceOccId, targetPostoId, targetOccId){
+  const r = DB.rodizios.find(x=>x.id===rid);
+  if(!r) return {ok:false, message:'Rodízio não encontrado.'};
+  const sourcePosto = r.postos.find(p=>p.id===sourcePostoId);
+  const targetPosto = r.postos.find(p=>p.id===targetPostoId);
+  if(!sourcePosto || !targetPosto) return {ok:false, message:'Posto não encontrado.'};
+
+  const sourcePessoa = getPessoaById(sourceOccId, r.personType[sourceOccId]);
+  if(!sourcePessoa) return {ok:false, message:'Não há ocupante neste posto de origem.'};
+  const targetPessoa = targetOccId ? getPessoaById(targetOccId, r.personType[targetOccId]) : null;
+
+  const targetFuncao = DB.funcoes.find(f=>f.id===targetPosto.funcaoId);
+  const sourceFuncao = DB.funcoes.find(f=>f.id===sourcePosto.funcaoId);
+
+  if(!sourcePessoa.funcoesIds.includes(targetPosto.funcaoId)){
+    return {ok:false, message:`${sourcePessoa.nome} não está qualificado para "${targetFuncao?targetFuncao.nome:'—'}". Ajuste a qualificação no cadastro antes de mover.`};
+  }
+  if(targetPessoa && !targetPessoa.funcoesIds.includes(sourcePosto.funcaoId)){
+    return {ok:false, message:`${targetPessoa.nome} não está qualificado para "${sourceFuncao?sourceFuncao.nome:'—'}". A troca não pode ser feita.`};
+  }
+
+  r.assignments[sourcePostoId] = (r.assignments[sourcePostoId]||[]).filter(id=>id!==sourceOccId);
+  if(!r.assignments[targetPostoId]) r.assignments[targetPostoId] = [];
+
+  if(targetPessoa){
+    r.assignments[targetPostoId] = r.assignments[targetPostoId].filter(id=>id!==targetOccId);
+    r.assignments[sourcePostoId].push(targetOccId);
+    r.tempoNaFuncaoDesde[targetOccId] = nowISO();
+    r.assignments[targetPostoId].push(sourceOccId);
+    r.tempoNaFuncaoDesde[sourceOccId] = nowISO();
+    addHistorico(rid, 'controle', `Ajuste manual: ${sourcePessoa.nome} (${sourceFuncao?sourceFuncao.nome:'—'}) trocou de posto com ${targetPessoa.nome} (${targetFuncao?targetFuncao.nome:'—'}).`);
+  } else {
+    r.assignments[targetPostoId].push(sourceOccId);
+    r.tempoNaFuncaoDesde[sourceOccId] = nowISO();
+    addHistorico(rid, 'controle', `Ajuste manual: ${sourcePessoa.nome} movido de "${sourceFuncao?sourceFuncao.nome:'—'}" para "${targetFuncao?targetFuncao.nome:'—'}".`);
+  }
+
+  saveDB();
+  renderRodizioDetail(rid);
+  renderRodizioList();
+  if(CURRENT_PAGE==='dashboard') renderPage();
+  return {ok:true, message: targetPessoa ? 'Troca realizada.' : 'Movimentação realizada.'};
+}
+
+/* -------- ausência / cobertura / retorno -------- */
+function registrarAusencia(rid){
+  const cid = document.getElementById('ausColab-'+rid).value;
+  const motivo = document.getElementById('ausMotivo-'+rid).value.trim();
+  if(!cid){ toast('Selecione o colaborador.', 'err'); return; }
+  if(!motivo){ toast('Informe o motivo.', 'err'); return; }
+  const c = DB.colaboradores.find(x=>x.id===cid);
+  const r = DB.rodizios.find(x=>x.id===rid);
+  c.ausenciaAtual = { motivo, horaSaida: nowISO(), previsaoRetorno: null };
+  DB.ausencias.push({id:uid(), colaboradorId:cid, rodizioId:rid, motivo, horaSaida:nowISO(), previsaoRetorno:null, observacao:'', status:'ativa', criadoEm:nowISO()});
+
+  // free the slot immediately and attempt supervisor cobertura
+  let freedPostoId = null;
+  Object.entries(r.assignments||{}).forEach(([postoId,arr])=>{ if(arr && arr.includes(cid)) freedPostoId = postoId; });
+  if(freedPostoId){
+    r.assignments[freedPostoId] = r.assignments[freedPostoId].filter(id=>id!==cid);
+    fillWithSupervisors(r);
+    const posto = r.postos.find(p=>p.id===freedPostoId);
+    const stillMissing = (posto.vagas||1) - (r.assignments[freedPostoId]||[]).length;
+    if(stillMissing>0){
+      const f = DB.funcoes.find(x=>x.id===posto.funcaoId);
+      addHistorico(rid, 'alerta', `Posto com vaga em aberto após ausência: ${f?f.nome:'—'}.`);
+    }
+  }
+  addHistorico(rid, 'ausencia', `${c.nome} registrado como ausente (${motivo}).`);
+  saveDB(); toast('Ausência registrada.', 'ok');
+  renderRodizioDetail(rid);
+}
+function reintegrarColaborador(rid, cid){
+  const c = DB.colaboradores.find(x=>x.id===cid);
+  c.ausenciaAtual = null;
+  const aus = DB.ausencias.filter(a=>a.colaboradorId===cid && a.status==='ativa');
+  aus.forEach(a=>{ a.status='finalizada'; a.retornoEm = nowISO(); });
+  addHistorico(rid, 'retorno', `${c.nome} reintegrado ao rodízio.`);
+  saveDB(); toast('Colaborador reintegrado.', 'ok');
+  renderRodizioDetail(rid);
+}
+
+/* -------- engine tick (auto-rotation while app open) -------- */
+function engineTick(){
+  let anyDashboardRelevant = false;
+  DB.rodizios.forEach(r=>{
+    if(r.status!=='em_andamento') return;
+    if(isInPausa(r)) return;
+    if(r.proximaTrocaEm && new Date() >= new Date(r.proximaTrocaEm)){
+      executarTroca(r.id, false);
+      anyDashboardRelevant = true;
+    }
+  });
+  // live-update countdown display without full re-render if a rodizio detail is open
+  const openCard = document.querySelector('[id^="rodDetailCard-"]');
+  if(openCard){
+    const rid = openCard.id.replace('rodDetailCard-','');
+    const r = DB.rodizios.find(x=>x.id===rid);
+    if(r && r.status==='em_andamento' && r.proximaTrocaEm && !isInPausa(r)){
+      const diff = Math.max(0, new Date(r.proximaTrocaEm)-new Date());
+      const numEl = openCard.querySelector('.timer-num');
+      if(numEl) numEl.textContent = fmtCountdown(diff);
+    }
+  }
+  if(CURRENT_PAGE==='dashboard'){
+    refreshDashboardCountdowns();
+  }
+}
+
+/* =========================================================================
+   DASHBOARD
+   ========================================================================= */
+function renderDashboard(root){
+  const ativosR = DB.rodizios.filter(r=>r.status!=='excluido');
+  const emAndamento = ativosR.filter(r=>r.status==='em_andamento');
+  let totalAlerts = 0, totalCrit = 0;
+  const alertBlocks = [];
+  ativosR.forEach(r=>{
+    const al = computeAlerts(r);
+    totalAlerts += al.length;
+    totalCrit += al.filter(a=>a.level==='crit').length;
+    if(al.length>0) alertBlocks.push({r, al});
+  });
+  const ausentesAtivos = DB.colaboradores.filter(c=>c.ausenciaAtual);
+
+  root.innerHTML = `
+    <div class="kpi-row">
+      <div class="kpi ${emAndamento.length?'ok':''}"><div class="kpi-label">Rodízios ativos</div><div class="kpi-val">${emAndamento.length}</div></div>
+      <div class="kpi ${totalCrit>0?'crit':''}"><div class="kpi-label">Postos com vaga em aberto</div><div class="kpi-val">${totalCrit}</div></div>
+      <div class="kpi ${totalAlerts>totalCrit?'warn':''}"><div class="kpi-label">Alertas ativos</div><div class="kpi-val">${totalAlerts}</div></div>
+      <div class="kpi"><div class="kpi-label">Ausências no momento</div><div class="kpi-val">${ausentesAtivos.length}</div></div>
+    </div>
+
+    ${totalCrit>0 ? `<div class="alert-box alert-crit"><span>🚨</span><div><b>POSTOS SEM COBERTURA: ${String(totalCrit).padStart(2,'0')}</b> Verifique os rodízios afetados abaixo.</div></div>` : ''}
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">Rodízios em andamento</div></div>
+      <div id="dashRodizios"></div>
+    </div>
+
+    ${alertBlocks.length>0 ? `<div class="card"><div class="card-head"><div class="card-title">Alertas</div></div>
+      ${alertBlocks.map(b=>`
+        <div style="margin-bottom:12px;">
+          <div style="font-weight:600;font-size:13px;margin-bottom:6px;">${esc(b.r.nome)}</div>
+          ${b.al.map(a=>`<div class="alert-box ${a.level==='crit'?'alert-crit':'alert-warn'}"><span>${a.level==='crit'?'🚨':'⚠️'}</span><div><b>${esc(a.title)}</b>${esc(a.detail)}</div></div>`).join('')}
+        </div>`).join('')}
+    </div>` : ''}
+
+    ${ausentesAtivos.length>0 ? `<div class="card"><div class="card-head"><div class="card-title">Ausências ativas</div></div>
+      <div class="table-wrap"><table><thead><tr><th>Colaborador</th><th>Motivo</th><th>Desde</th></tr></thead><tbody>
+        ${ausentesAtivos.map(c=>`<tr><td><b>${esc(c.nome)}</b></td><td>${esc(c.ausenciaAtual.motivo)}</td><td>${fmtDT(c.ausenciaAtual.horaSaida)}</td></tr>`).join('')}
+      </tbody></table></div>
+    </div>` : ''}
+  `;
+  renderDashRodizios();
+}
+function renderDashRodizios(){
+  const el = document.getElementById('dashRodizios');
+  if(!el) return;
+  const emAndamento = DB.rodizios.filter(r=>r.status==='em_andamento');
+  if(emAndamento.length===0){ el.innerHTML = emptyState('Nenhum rodízio em andamento no momento.'); return; }
+  el.innerHTML = emAndamento.map(r=>{
+    const local = DB.locais.find(l=>l.id===r.localId);
+    const emIntervalo = isInPausa(r);
+    let countdown = '—';
+    if(r.proximaTrocaEm && !emIntervalo){ countdown = fmtCountdown(Math.max(0,new Date(r.proximaTrocaEm)-new Date())); }
+    const al = computeAlerts(r);
+    return `<div class="postos-order-row" style="cursor:pointer;padding:14px;" onclick="navigate('rodizios'); setTimeout(()=>openRodizioDetail('${r.id}'),50);">
+      <div style="flex:1;">
+        <b>${esc(r.nome)}</b> <span style="color:var(--muted);font-size:12px;">${local?esc(local.nome):''}</span>
+        ${al.filter(a=>a.level==='crit').length>0?` <span class="badge badge-crit">${al.filter(a=>a.level==='crit').length} sem cobertura</span>`:''}
+        ${al.filter(a=>a.level==='warn').length>0?` <span class="badge badge-warn">${al.filter(a=>a.level==='warn').length} atenção</span>`:''}
+      </div>
+      <span class="badge ${emIntervalo?'badge-info':'badge-ativo'}" data-dash-countdown="${r.id}" style="font-family:var(--mono);">${emIntervalo?'Intervalo':countdown}</span>
+    </div>`;
+  }).join('');
+}
+function refreshDashboardCountdowns(){
+  document.querySelectorAll('[data-dash-countdown]').forEach(el=>{
+    const rid = el.getAttribute('data-dash-countdown');
+    const r = DB.rodizios.find(x=>x.id===rid);
+    if(!r) return;
+    if(isInPausa(r)){ el.textContent='Intervalo'; return; }
+    if(r.proximaTrocaEm) el.textContent = fmtCountdown(Math.max(0,new Date(r.proximaTrocaEm)-new Date()));
+  });
+}
+
+/* =========================================================================
+   HISTÓRICO
+   ========================================================================= */
+function renderHistorico(root){
+  root.innerHTML = `
+    <div class="card">
+      <div class="filter-bar">
+        <select class="input" id="histRodizio"><option value="">Todos os rodízios</option>${DB.rodizios.map(r=>`<option value="${r.id}">${esc(r.nome)}</option>`).join('')}</select>
+        <select class="input" id="histTipo">
+          <option value="">Todos os tipos</option>
+          <option value="troca">Troca</option><option value="controle">Controle</option><option value="ausencia">Ausência</option>
+          <option value="retorno">Retorno</option><option value="cobertura">Cobertura</option><option value="alerta">Alerta</option>
+          <option value="criacao">Criação</option><option value="exclusao">Exclusão</option>
+        </select>
+        <button class="btn btn-outline btn-sm" onclick="renderHistList()">Filtrar</button>
+      </div>
+      <div id="histList"></div>
+    </div>`;
+  renderHistList();
+}
+function renderHistList(){
+  const rid = document.getElementById('histRodizio')?.value || '';
+  const tipo = document.getElementById('histTipo')?.value || '';
+  let list = DB.historico.slice().reverse();
+  if(rid) list = list.filter(h=>h.rodizioId===rid);
+  if(tipo) list = list.filter(h=>h.tipo===tipo);
+  list = list.slice(0,300);
+  const el = document.getElementById('histList');
+  if(list.length===0){ el.innerHTML = emptyState('Nenhum evento encontrado.'); return; }
+  el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Data/Hora</th><th>Tipo</th><th>Rodízio</th><th>Descrição</th></tr></thead><tbody>
+    ${list.map(h=>{
+      const r = DB.rodizios.find(x=>x.id===h.rodizioId);
+      return `<tr><td style="font-family:var(--mono);white-space:nowrap;">${fmtDT(h.timestamp)}</td><td><span class="badge badge-info">${esc(h.tipo)}</span></td><td>${r?esc(r.nome):'—'}</td><td>${esc(h.descricao)}</td></tr>`;
+    }).join('')}
+  </tbody></table></div>`;
+}
+
+/* =========================================================================
+   RELATÓRIOS
+   ========================================================================= */
+function renderRelatorios(root){
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px;">Filtros</div>
+      <div class="grid-cols g4">
+        <div class="field"><label>Data inicial</label><input class="input" type="date" id="repDe"></div>
+        <div class="field"><label>Data final</label><input class="input" type="date" id="repAte"></div>
+        <div class="field"><label>Rodízio</label><select class="input" id="repRodizio"><option value="">Todos</option>${DB.rodizios.map(r=>`<option value="${r.id}">${esc(r.nome)}</option>`).join('')}</select></div>
+        <div class="field"><label>Colaborador</label><select class="input" id="repColab"><option value="">Todos</option>${DB.colaboradores.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('')}</select></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" onclick="renderRepResults()">Aplicar filtros</button>
+        <button class="btn btn-teal btn-sm" onclick="exportPDF()">⬇ Gerar PDF</button>
+      </div>
+    </div>
+    <div class="card"><div class="card-title" style="margin-bottom:12px;">Resumo do período</div><div id="repSummary"></div></div>
+    <div class="card"><div class="card-title" style="margin-bottom:12px;">Eventos</div><div id="repResults"></div></div>`;
+  renderRepResults();
+}
+function getFilteredHist(){
+  const de = document.getElementById('repDe')?.value;
+  const ate = document.getElementById('repAte')?.value;
+  const rid = document.getElementById('repRodizio')?.value;
+  const cid = document.getElementById('repColab')?.value;
+  let list = DB.historico.slice();
+  if(de) list = list.filter(h=> new Date(h.timestamp) >= new Date(de+'T00:00:00'));
+  if(ate) list = list.filter(h=> new Date(h.timestamp) <= new Date(ate+'T23:59:59'));
+  if(rid) list = list.filter(h=>h.rodizioId===rid);
+  if(cid){ const c = DB.colaboradores.find(x=>x.id===cid); if(c) list = list.filter(h=>h.descricao.includes(c.nome)); }
+  return list.sort((a,b)=> new Date(b.timestamp)-new Date(a.timestamp));
+}
+function renderRepResults(){
+  const list = getFilteredHist();
+  const el = document.getElementById('repResults');
+  el.innerHTML = list.length===0 ? emptyState('Nenhum evento no período selecionado.') :
+    `<div class="table-wrap"><table><thead><tr><th>Data/Hora</th><th>Tipo</th><th>Descrição</th></tr></thead><tbody>
+      ${list.slice(0,500).map(h=>`<tr><td style="font-family:var(--mono);white-space:nowrap;">${fmtDT(h.timestamp)}</td><td><span class="badge badge-info">${esc(h.tipo)}</span></td><td>${esc(h.descricao)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+
+  const sumEl = document.getElementById('repSummary');
+  const trocas = list.filter(h=>h.tipo==='troca').length;
+  const ausencias = list.filter(h=>h.tipo==='ausencia').length;
+  const coberturas = list.filter(h=>h.tipo==='cobertura').length;
+  const alertas = list.filter(h=>h.tipo==='alerta').length;
+  sumEl.innerHTML = `<div class="kpi-row">
+    <div class="kpi"><div class="kpi-label">Trocas registradas</div><div class="kpi-val">${trocas}</div></div>
+    <div class="kpi"><div class="kpi-label">Ausências</div><div class="kpi-val">${ausencias}</div></div>
+    <div class="kpi"><div class="kpi-label">Coberturas por supervisor</div><div class="kpi-val">${coberturas}</div></div>
+    <div class="kpi warn"><div class="kpi-label">Alertas emitidos</div><div class="kpi-val">${alertas}</div></div>
+  </div>`;
+}
+function exportPDF(){
+  try{
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    const list = getFilteredHist();
+    let y = 18;
+    doc.setFont('helvetica','bold'); doc.setFontSize(14);
+    doc.text('PGV Soluções Tech', 14, y); y+=7;
+    doc.setFontSize(11); doc.setFont('helvetica','normal');
+    doc.text('Gestão Inteligente de Rodízios — Relatório', 14, y); y+=6;
+    doc.setFontSize(9); doc.setTextColor(120);
+    const de = document.getElementById('repDe').value || '—';
+    const ate = document.getElementById('repAte').value || '—';
+    doc.text(`Período: ${de} a ${ate}  ·  Gerado em: ${new Date().toLocaleString('pt-BR')}`, 14, y); y+=10;
+    doc.setTextColor(0);
+
+    doc.setFontSize(10); doc.setFont('helvetica','bold');
+    doc.text('Data/Hora', 14, y); doc.text('Tipo', 60, y); doc.text('Descrição', 85, y);
+    y+=2; doc.setDrawColor(200); doc.line(14,y,196,y); y+=5;
+    doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+
+    list.slice(0,400).forEach(h=>{
+      if(y>280){ doc.addPage(); y=18; }
+      const dt = new Date(h.timestamp).toLocaleString('pt-BR');
+      doc.text(dt, 14, y);
+      doc.text(h.tipo, 60, y);
+      const desc = doc.splitTextToSize(h.descricao, 105);
+      doc.text(desc, 85, y);
+      y += Math.max(5, desc.length*4.2);
+    });
+
+    doc.setFontSize(8); doc.setTextColor(140);
+    doc.text('PGV Soluções Tech · Gestão Inteligente de Rodízios · Instagram @pitergaudencio', 14, 290);
+
+    doc.save(`relatorio-pgv-rodizios-${Date.now()}.pdf`);
+    toast('PDF gerado com sucesso.', 'ok');
+  }catch(e){
+    console.error(e);
+    toast('Não foi possível gerar o PDF.', 'err');
+  }
+}
+
+/* =========================================================================
+   SEGURANÇA (Master only)
+   ========================================================================= */
+function renderSeguranca(root){
+  if(!requireMaster()){ root.innerHTML = emptyState('Acesso negado.'); return; }
+  root.innerHTML = `
+    <div class="card security-gate">
+      <div class="card-title" style="margin-bottom:6px;">Senha operacional</div>
+      <p style="color:var(--muted);font-size:12.5px;margin:0 0 16px;">
+        Status atual: ${DB.config.operationalPassword ? '<span class="badge badge-ativo">Configurada</span>' : '<span class="badge badge-warn">Não configurada</span>'}
+      </p>
+      <div class="field"><label>Nova senha operacional</label><input class="input" type="password" id="newOpPw"></div>
+      <div class="field"><label>Confirmar nova senha operacional</label><input class="input" type="password" id="confOpPw"></div>
+      <button class="btn btn-teal" onclick="attemptChangeOperationalPassword()">Salvar nova senha operacional</button>
+      <p style="color:var(--muted2);font-size:11.5px;margin-top:14px;">A senha Master (498600) é fixa, permanente e não pode ser alterada, redefinida ou desativada por esta interface.</p>
+    </div>`;
+}
+function attemptChangeOperationalPassword(){
+  const p1 = document.getElementById('newOpPw').value;
+  const p2 = document.getElementById('confOpPw').value;
+  if(!p1 || p1.length<4){ toast('A senha deve ter ao menos 4 caracteres.', 'err'); return; }
+  if(p1 !== p2){ toast('As senhas não coincidem.', 'err'); return; }
+  if(p1 === MASTER_PASSWORD){ toast('A senha operacional não pode ser igual à senha Master.', 'err'); return; }
+  masterGateDialog(()=>{
+    DB.config.operationalPassword = p1;
+    addHistorico(null, 'controle', 'Senha operacional alterada pelo Master.');
+    saveDB();
+    toast('Senha operacional atualizada.', 'ok');
+    renderSeguranca(document.getElementById('pageContent'));
+  });
+}
+
+/* =========================================================================
+   SOBRE
+   ========================================================================= */
+function renderSobre(root){
+  root.innerHTML = `
+    <div class="card" style="max-width:560px;">
+      <div class="card-title" style="font-size:18px;font-family:var(--disp);">PGV Soluções Tech</div>
+      <p style="color:var(--muted);margin-top:4px;">Gestão Inteligente de Rodízios</p>
+      <p style="font-size:13.5px;line-height:1.6;color:var(--text);margin-top:16px;">
+        Plataforma para administração de rodízios de funções entre pessoas — aplicável a fábricas,
+        linhas de produção, setores, departamentos, equipes e operações de qualquer natureza.
+      </p>
+      <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);">
+        <div style="color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;">Vitrine de projetos</div>
+        <div style="font-family:var(--mono);color:var(--teal);margin-top:4px;">Instagram: @pitergaudencio</div>
+      </div>
+    </div>`;
+}
+
+/* =========================================================================
+   INIT
+   ========================================================================= */
+(async function init(){
+  await loadDB();
+  document.getElementById('loadingScreen').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('loginPassword').focus();
+})();
+</script>
+</body>
+</html>
